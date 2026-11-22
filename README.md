@@ -8,7 +8,7 @@ Until the site is ready, the domain serves the placeholder in `placeholder/`: st
 
 ```
 docker compose build
-docker run --rm -p 8032:80 ghcr.io/chemerysov/chemerysov:latest
+docker run --rm -p 6012:80 ghcr.io/chemerysov/chemerysov:latest
 ```
 
 ## Deploy
