@@ -19,7 +19,7 @@ set -euo pipefail
 
 PROJECT="chemerysov"
 # The box it runs on, as named in ~/.ssh/config.
-SERVER="useast1"
+SERVER="eu1"
 # Compose names containers <project>-<service>-N, and the service is not called
 # the same thing in every repo.
 CONTAINER="$PROJECT-web-1"

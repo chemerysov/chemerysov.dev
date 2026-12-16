@@ -17,4 +17,4 @@ docker run --rm -p 6012:80 ghcr.io/chemerysov/chemerysov:latest
 ./deploy.sh
 ```
 
-The image is built on GitHub and runs on `useast1`. The shared steps are in `infrastructure/deploy/`.
+The image is built on GitHub and runs on `eu1`. The shared steps are in `infrastructure/deploy/`.
