@@ -26,7 +26,7 @@ for (const engine of engines) {
 		const context = await browser.newContext(engine === "firefox" ? { ...options, isMobile: undefined } : options);
 		const page = await context.newPage();
 		// WebKit's screenshots miss a WebGL canvas whose drawing buffer is not
-		// kept, so here, and only here, the field's surface keeps it.
+		// kept, so here, and only here, the field's chart keeps it.
 		if (engine === "webkit")
 			await page.addInitScript(() => {
 				const get = HTMLCanvasElement.prototype.getContext;

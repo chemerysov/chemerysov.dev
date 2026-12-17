@@ -2,14 +2,16 @@
 // One sentence at a time for each piece of work: it starts on the paper with
 // the finance half and finishes in a block of glass with the technology half,
 // the two starting on the same line. Scrolling, the arrows, the arrow keys
-// and a swipe step through them in place (scripts/deck.ts); without scripts
-// they follow one another down the page.
+// and a swipe step through them in place (scripts/deck.ts), under one block
+// of glass, the slab, that stays and takes each sentence's size; without
+// scripts they follow one another down the page, each in glass of its own.
 import { lines } from "../data/cv";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 ---
 
 <section class="stage" id="stage" aria-roledescription="carousel" aria-label="Work, one sentence at a time">
+	<div class="slab liquid" aria-hidden="true"></div>
 	{
 		lines.map((line, i) => (
 			<article class={`slide${i === 0 ? " is-current" : ""}`} aria-roledescription="slide" aria-label={`${i + 1} of ${lines.length}`}>

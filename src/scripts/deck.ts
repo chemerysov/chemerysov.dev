@@ -4,6 +4,13 @@
 // scroll events after the finger lifts, so the next step waits until they
 // stop. Where the page itself is taller than the window, it scrolls first
 // and the sentences step once it can go no further that way.
+//
+// A step moves everything together. The sentence leaving goes line by line
+// the way the step went and the next comes in after it, each line on the
+// paper with its line under the glass; the one block of glass stays and
+// takes the new sentence's size; and the field behind it hears of the step
+// (deck:step), of an arrow or tick hovered (deck:hint) and of every scroll
+// (deck:nudge), and answers (scripts/heat.ts).
 
 const stage = document.querySelector<HTMLElement>("#stage");
 const steps = document.querySelector<HTMLElement>(".steps");
@@ -11,19 +18,30 @@ const steps = document.querySelector<HTMLElement>(".steps");
 if (stage && steps) {
 	const root = document.documentElement;
 	const slides = [...stage.querySelectorAll<HTMLElement>(".slide")];
+	const blocks = slides.map((slide) => slide.querySelector<HTMLElement>(".r"));
+	const slab = stage.querySelector<HTMLElement>(".slab");
 	const ticks = [...steps.querySelectorAll<HTMLButtonElement>(".tick")];
 	const count = steps.querySelector<HTMLElement>(".count b");
 	const pad = (n: number) => String(n).padStart(2, "0");
+	const send = (name: string, detail: object) => document.dispatchEvent(new CustomEvent(name, { detail }));
 	let at = 0;
-	// The sentence leaving stays shown while it fades, then hides.
+	// The sentence leaving stays shown while it goes, then hides.
 	let leaving = 0;
 
-	const show = (next: number) => {
-		next = Math.max(0, Math.min(slides.length - 1, next));
-		if (next === at) return;
+	const show = (asked: number) => {
+		const next = Math.max(0, Math.min(slides.length - 1, asked));
+		if (next === at) {
+			// Past either end there is nothing to show, but the field still feels it.
+			if (asked !== at) send("deck:nudge", { by: asked > at ? 60 : -60 });
+			return;
+		}
+		const by = next > at ? 1 : -1;
+		// The sentence waiting takes its side of the step before it moves.
+		stage.style.setProperty("--by", String(by));
+		void stage.offsetWidth;
 		clearTimeout(leaving);
 		const gone = slides[at];
-		leaving = setTimeout(() => gone.classList.remove("is-leaving"), 500);
+		leaving = setTimeout(() => gone.classList.remove("is-leaving"), 600);
 		slides.forEach((slide, i) => {
 			slide.classList.toggle("is-current", i === next);
 			slide.classList.toggle("is-leaving", i === at);
@@ -33,6 +51,49 @@ if (stage && steps) {
 		ticks.forEach((tick, i) => (i === next ? tick.setAttribute("aria-current", "true") : tick.removeAttribute("aria-current")));
 		if (count) count.textContent = pad(next + 1);
 		at = next;
+		lay();
+		send("deck:step", { to: next, by });
+	};
+
+	// Each word of a sentence stands on its own, so a line can move as one.
+	for (const part of stage.querySelectorAll<HTMLElement>(".l, .say")) {
+		const words = (part.textContent ?? "").trim().split(/\s+/);
+		part.textContent = "";
+		words.forEach((text, i) => {
+			const word = document.createElement("span");
+			word.className = "w";
+			word.textContent = text;
+			part.append(word, i < words.length - 1 ? " " : "");
+		});
+	}
+	// Which line each word is on, counted again whenever the lines may have
+	// broken differently; the links follow the last line.
+	const number = () => {
+		for (const slide of slides) {
+			let most = 0;
+			for (const part of slide.querySelectorAll<HTMLElement>(".l, .say")) {
+				let line = -1;
+				let top = -Infinity;
+				for (const word of part.children as HTMLCollectionOf<HTMLElement>) {
+					if (word.offsetTop > top + 4) {
+						line++;
+						top = word.offsetTop;
+					}
+					word.style.setProperty("--i", String(line));
+				}
+				most = Math.max(most, line);
+			}
+			slide.querySelector<HTMLElement>(".r-links")?.style.setProperty("--i", String(most + 1));
+		}
+	};
+	// The block of glass lies where the current sentence's glass half is.
+	const lay = () => {
+		const block = blocks[at];
+		if (!slab || !block) return;
+		slab.style.setProperty("--slab-x", `${block.offsetLeft}px`);
+		slab.style.setProperty("--slab-y", `${block.offsetTop}px`);
+		slab.style.setProperty("--slab-w", `${block.offsetWidth}px`);
+		slab.style.setProperty("--slab-h", `${block.offsetHeight}px`);
 	};
 
 	root.classList.add("deck");
@@ -57,17 +118,38 @@ if (stage && steps) {
 		}
 		halves.style.setProperty("--paper-fit", `${need}px`);
 	};
-	fit();
-	addEventListener("resize", fit);
-	document.fonts.ready.then(fit);
+	const measure = () => {
+		fit();
+		number();
+		lay();
+	};
+	measure();
+	// Whatever changes a sentence's size: the window, the fonts arriving.
+	// Measured on the next frame, since measuring can itself resize the stage.
+	const sized = new ResizeObserver(() => requestAnimationFrame(measure));
+	sized.observe(stage);
+	for (const block of blocks) if (block) sized.observe(block);
+	document.fonts.ready.then(measure);
+	// The block takes its first size at once and moves to every later one.
+	requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add("is-set")));
 	slides.forEach((slide, i) => {
 		slide.inert = i !== 0;
 		slide.setAttribute("aria-hidden", String(i !== 0));
 	});
 
-	steps.querySelector(".prev")?.addEventListener("click", () => show(at - 1));
-	steps.querySelector(".next")?.addEventListener("click", () => show(at + 1));
-	ticks.forEach((tick, i) => tick.addEventListener("click", () => show(i)));
+	// An arrow or a tick under the pointer or in focus says where it leads.
+	const hint = (to: number) => send("deck:hint", { to: to >= 0 && to < slides.length && to !== at ? to : -1 });
+	const leads = (button: Element | null, to: () => number) => {
+		if (!button) return;
+		button.addEventListener("click", () => show(to()));
+		button.addEventListener("pointerenter", () => hint(to()));
+		button.addEventListener("focus", () => hint(to()));
+		button.addEventListener("pointerleave", () => hint(-1));
+		button.addEventListener("blur", () => hint(-1));
+	};
+	leads(steps.querySelector(".prev"), () => at - 1);
+	leads(steps.querySelector(".next"), () => at + 1);
+	ticks.forEach((tick, i) => leads(tick, () => i));
 
 	addEventListener("keydown", (event) => {
 		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -99,17 +181,19 @@ if (stage && steps) {
 		(event) => {
 			// Sideways is the browser's own back and forward gesture.
 			if (!wide.matches || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-			const delta = event.deltaY;
+			const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
 			const direction = Math.sign(delta);
 			if (!direction || scrollable(direction)) return;
 			event.preventDefault();
+			// Every scroll pushes the field, whether or not it steps.
+			send("deck:nudge", { by: delta });
 			clearTimeout(quiet);
 			quiet = setTimeout(() => {
 				locked = false;
 				sum = 0;
 			}, 160);
 			if (locked) return;
-			sum += event.deltaMode === 1 ? delta * 16 : delta;
+			sum += delta;
 			if (Math.abs(sum) >= 40) {
 				locked = true;
 				sum = 0;

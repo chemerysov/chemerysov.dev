@@ -2,7 +2,8 @@
 // pointer is: its rim brightens nearest the pointer and a soft sheen crosses
 // its surface. A pill inside a block lights with the block around it. The
 // stylesheet draws both from the position set here; without a pointer the
-// light rests at the top left.
+// light rests at the top left. While the sentences step in place, the glass
+// of every sentence is the one slab under them (scripts/deck.ts).
 
 const fine = matchMedia("(hover: hover) and (pointer: fine)");
 let lit: HTMLElement[] = [];
@@ -31,7 +32,7 @@ addEventListener(
 		const els: HTMLElement[] = [];
 		let el = event.target instanceof Element ? event.target.closest<HTMLElement>(".liquid") : null;
 		while (el) {
-			els.push(el);
+			els.push((el.matches(".deck .r") && el.closest(".stage")?.querySelector<HTMLElement>(".slab")) || el);
 			el = el.parentElement?.closest<HTMLElement>(".liquid") ?? null;
 		}
 		light(els);

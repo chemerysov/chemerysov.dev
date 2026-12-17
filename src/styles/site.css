@@ -188,8 +188,8 @@ button {
 	position: relative;
 	isolation: isolate;
 	background: linear-gradient(135deg, #ffffff75 0%, #ffffff29 38%, #ffffff1a 62%, #ffffff4d 100%);
-	-webkit-backdrop-filter: blur(20px) saturate(1.9) brightness(1.05);
-	backdrop-filter: blur(20px) saturate(1.9) brightness(1.05);
+	-webkit-backdrop-filter: blur(24px) saturate(1.35) brightness(1.05);
+	backdrop-filter: blur(24px) saturate(1.35) brightness(1.05);
 	box-shadow:
 		inset 0 1px 1px #ffffffe6,
 		inset 0 -1px 1px #ffffff59,
@@ -317,18 +317,19 @@ button {
 	isolation: isolate;
 	overflow: hidden;
 	background: var(--field);
-	/* Where the surface that glows on it stands (scripts/heat.ts): its middle,
+	/* Where the chart that glows on it stands (scripts/heat.ts): its middle,
 	   as a share of the field's height from the top, and how much smaller it
 	   is drawn. */
 	--heat-y: 0.57;
 	--heat-zoom: 1;
 }
-/* On the home page the surface is drawn large, its peak rising clear of the
-   top of the sentence's block and its foot reaching down toward the links. */
+/* On the home page the chart fills the half: its peaks rise behind the name,
+   clear of the top of the sentence's block, and its nearest curves run down
+   past the links. */
 .ground-glass .field {
 	--heat-anchor: ".slide .r";
-	--heat-y: 0.1;
-	--heat-zoom: 0.83;
+	--heat-y: 0.08;
+	--heat-zoom: 0.86;
 }
 /* With no pane over it, the field is softened a little. */
 .ground-glass .field::after {
@@ -344,12 +345,12 @@ button {
 	width: 100%;
 	height: 100%;
 	opacity: 0;
-	transition: opacity 1.6s ease;
+	transition: opacity 1s ease;
 }
 .field.is-heat .heat {
 	opacity: 1;
 }
-/* Without WebGL 2, a still glow where the surface would stand. */
+/* Without WebGL 2, a still glow where the chart would stand. */
 .field.no-heat {
 	background:
 		radial-gradient(42% 30% at 50% 57%, #ffb35a66, #ef7aa047 45%, #a99cf02e 75%, #a99cf000),
@@ -475,47 +476,104 @@ button {
 }
 
 /* One sentence at a time: every sentence stands in the same place and only
-   the current one shows. The one leaving stays a moment to fade, its halves
-   drawing back from the seam, while the next comes in toward it. */
+   the current one shows. A step moves them line by line: the lines of the
+   sentence leaving go the way the step went, and the next sentence's lines
+   follow them in, each line on the paper together with its line in the
+   glass. scripts/deck.ts numbers the lines (--i) and says which way the step
+   goes (--by). */
 .deck .stage {
+	position: relative;
 	display: grid;
 	touch-action: pan-y;
+	--rise: calc(var(--say) * 0.5);
 }
 .deck .slide {
 	grid-area: 1 / 1;
+	z-index: 1;
 	visibility: hidden;
 }
 .deck .slide.is-current,
 .deck .slide.is-leaving {
 	visibility: visible;
 }
-.deck .fin-part,
-.deck .r {
+.deck .what,
+.deck .w,
+.deck .r-links {
 	opacity: 0;
-	transition:
-		opacity 0.45s ease,
-		translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+	translate: 0 calc(var(--by, 1) * var(--rise));
 }
-.deck .fin-part {
-	translate: -26px 0;
+.deck .w {
+	display: inline-block;
 }
-.deck .r {
-	translate: 26px 0;
+.deck .what {
+	--i: -1;
 }
-.deck .is-current .fin-part,
-.deck .is-current .r {
+.deck .is-current .what,
+.deck .is-current .w,
+.deck .is-current .r-links {
+	--wait: calc(0.2s + var(--i, 0) * 0.05s);
 	opacity: 1;
 	translate: 0 0;
 	transition:
-		opacity 0.6s ease 0.12s,
-		translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s;
+		opacity 0.55s ease var(--wait),
+		translate 0.9s cubic-bezier(0.16, 0.8, 0.24, 1) var(--wait),
+		filter 0.55s ease var(--wait);
 }
-.deck .is-current .r {
-	transition-delay: 0.2s;
+.deck .is-leaving .what,
+.deck .is-leaving .w,
+.deck .is-leaving .r-links {
+	--wait: calc(var(--i, 0) * 0.02s + 0.02s);
+	translate: 0 calc(var(--by, 1) * var(--rise) * -0.7);
+	transition:
+		opacity 0.24s ease var(--wait),
+		translate 0.4s cubic-bezier(0.5, 0, 0.9, 0.5) var(--wait),
+		filter 0.24s ease var(--wait);
+}
+/* With a mouse, on a computer, the lines also come into focus as they arrive. */
+@media (hover: hover) and (pointer: fine) {
+	.deck .what,
+	.deck .w {
+		filter: blur(5px);
+	}
+	.deck .is-current .what,
+	.deck .is-current .w {
+		filter: blur(0);
+	}
 }
 
-/* The sentence waiting to come in sits off to the side; the halves clip it,
-   which, unlike hiding the overflow, keeps anything sticky inside working. */
+/* The glass of every sentence is one block, the slab, which stays where it
+   is and takes the size of the sentence shown (scripts/deck.ts measures it). */
+.slab {
+	display: none;
+}
+.deck .slab {
+	display: block;
+	position: absolute;
+	left: var(--slab-x, 0);
+	top: var(--slab-y, 0);
+	width: var(--slab-w, 0);
+	height: var(--slab-h, 0);
+	pointer-events: none;
+}
+.deck .is-set .slab {
+	transition:
+		height 0.8s cubic-bezier(0.3, 1.3, 0.45, 1),
+		top 0.8s cubic-bezier(0.3, 1.3, 0.45, 1),
+		width 0.5s ease;
+}
+.deck .r.liquid {
+	background: none;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
+}
+.deck .r.liquid::before,
+.deck .r.liquid::after {
+	content: none;
+}
+
+/* Nothing shows past the halves' sides; clipping, unlike hiding the overflow,
+   keeps anything sticky inside working. */
 .halves {
 	overflow-x: clip;
 }
@@ -668,26 +726,11 @@ button {
 		grid-row: 2;
 		margin-right: max(calc(var(--edge) + 26px), calc(100% - 680px));
 		padding: 28px 40px 30px;
+	}
+	.r,
+	.slab {
 		border-radius: 0 30px 30px 0;
 	}
-	/* Each half moves on its own when the label and text are not wrapped. */
-	.deck .what,
-	.deck .l {
-		opacity: 0;
-		translate: -26px 0;
-		transition:
-			opacity 0.45s ease,
-			translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
-	}
-	.deck .is-current .what,
-	.deck .is-current .l {
-		opacity: 1;
-		translate: 0 0;
-		transition:
-			opacity 0.6s ease 0.12s,
-			translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s;
-	}
-
 	.steps,
 	.tech-links {
 		grid-row: 5;
@@ -834,12 +877,12 @@ button {
 	.deck .ground-glass {
 		top: max(var(--paper-h), var(--paper-fit, 0px));
 	}
-	/* The surface's hot core stands under the sentence's block, which glows
-	   with it, its cooler rings spreading round the steps. */
+	/* The chart's peak stands under the sentence's block, which glows with
+	   it, its lower curves spreading round the steps. */
 	.ground-glass .field {
-		--heat-anchor: ".steps";
-		--heat-y: -0.07;
-		--heat-zoom: 1;
+		--heat-anchor: none;
+		--heat-y: 0.33;
+		--heat-zoom: 0.92;
 	}
 	.cover-tech .field {
 		--heat-y: 0.56;
@@ -897,6 +940,9 @@ button {
 	.r {
 		margin: 0 10px;
 		padding: 20px calc(var(--pad) - 10px) 24px;
+	}
+	.r,
+	.slab {
 		border-radius: 0 0 26px 26px;
 	}
 	.r .say {
@@ -1063,8 +1109,10 @@ button {
 		transition: none;
 	}
 	.deck .slide *,
+	.deck .slab,
 	.pill svg {
 		transition: none !important;
 		translate: none !important;
+		filter: none !important;
 	}
 }

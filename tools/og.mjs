@@ -5,9 +5,9 @@ import { chromium } from "playwright";
 import { serve } from "./serve.mjs";
 
 const site = await serve();
-// Software WebGL, so the surface on the field (scripts/heat.ts) is drawn.
+// Software WebGL, so the chart on the field (scripts/heat.ts) is drawn.
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
-// Reduced motion, so the surface stands still at the start of its cycle.
+// Reduced motion, so the chart stands still in its first shape.
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
 await page.goto(site.url, { waitUntil: "load" });
 await page.evaluate(() => document.fonts.ready);
