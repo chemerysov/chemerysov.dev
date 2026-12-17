@@ -1,20 +1,32 @@
 ---
 import Base from "../layouts/Base.astro";
 import Cover from "../components/Cover.astro";
-import Finance from "../components/Finance.astro";
-import Glass from "../components/Glass.astro";
-import { person } from "../data/cv";
+import Field from "../components/Field.astro";
+import Deck from "../components/Deck.astro";
+import { person, intro } from "../data/cv";
 
 const description = `${person.name}: a Wharton graduate in economics and finance who also designs, builds and hosts websites.`;
+const mail = `mailto:${person.email}`;
 ---
 
 <Base title={person.name} description={description}>
 	<main class="page">
 		<Cover />
 		<div class="halves">
+			<div class="ground-glass"><Field pane={false} /></div>
+			<p class="side-top fin-top"><span>Finance</span><span>{person.town}, UK</span></p>
+			<p class="side-top tech-top"><span>chemerysov.dev</span><span>Technology</span></p>
 			<h1 class="name"><span class="first">{person.first}</span> <span class="last">Chemerysov</span></h1>
-			<Finance />
-			<Glass />
+			<p class="intro-line"><span class="intro-fin">{intro.fin}</span> <span class="intro-tech">{intro.tech}</span></p>
+			<Deck />
+			<nav class="pills tech-links" aria-label="Curriculum vitae and contact">
+				<a class="pill pill-dark liquid" href={person.cv}>Curriculum vitae</a>
+				<a class="pill liquid" href={person.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+				<a class="pill liquid" href={mail}>Email</a>
+			</nav>
 		</div>
 	</main>
+	<script>
+		import "../scripts/deck";
+	</script>
 </Base>

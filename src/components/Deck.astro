@@ -1,0 +1,59 @@
+---
+// One sentence at a time for each piece of work: it starts on the paper with
+// the finance half and finishes in a block of glass with the technology half,
+// the two starting on the same line. Scrolling, the arrows, the arrow keys
+// and a swipe step through them in place (scripts/deck.ts); without scripts
+// they follow one another down the page.
+import { lines } from "../data/cv";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<section class="stage" id="stage" aria-roledescription="carousel" aria-label="Work, one sentence at a time">
+	{
+		lines.map((line, i) => (
+			<article class={`slide${i === 0 ? " is-current" : ""}`} aria-roledescription="slide" aria-label={`${i + 1} of ${lines.length}`}>
+				<div class="fin-part">
+					<h2 class="what">
+						<span class="years">{line.years}</span>
+						{line.what}
+					</h2>
+					<p class="l">{line.fin}</p>
+				</div>
+				<div class="r liquid">
+					<p class="say">{line.tech}</p>
+					{line.links && (
+						<p class="r-links">
+							{line.links.map((link) => (
+								<a class="pill liquid" href={link.href} target="_blank" rel="noopener">
+									{link.label}
+									<svg viewBox="0 0 10 10" aria-hidden="true">
+										<path d="M2.5 7.5 7.5 2.5M3.5 2.5h4v4" />
+									</svg>
+								</a>
+							))}
+						</p>
+					)}
+				</div>
+			</article>
+		))
+	}
+</section>
+<nav class="steps" aria-label="Sentences" aria-controls="stage" hidden>
+	<ol class="ticks">
+		{
+			lines.map((line, i) => (
+				<li>
+					<button class="tick" type="button" aria-label={`${i + 1}: ${line.what}`} aria-current={i === 0 ? "true" : undefined} />
+				</li>
+			))
+		}
+	</ol>
+	<button class="step prev" type="button" aria-label="Previous sentence">
+		<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+	</button>
+	<p class="count" aria-hidden="true"><b>{pad(1)}</b> / {pad(lines.length)}</p>
+	<button class="step next" type="button" aria-label="Next sentence">
+		<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+	</button>
+</nav>

@@ -1,8 +1,10 @@
-/* Two halves, as the CV has: finance on paper to the left, technology under
-   glass to the right, with the name split where they meet. The glass is
-   square and flush along the seam and rounded at its far corners. Below
-   960px the first screen is the same split turned on its side, and the two
-   pages follow it, the glass sliding up over the paper. */
+/* Two halves: finance on paper to the left, technology on a field of colour
+   to the right, with the name split where they meet. Below it, one sentence
+   at a time for each piece of work, stepped through in place: it starts on
+   the paper and finishes in a block of liquid glass that sits flush against
+   the seam and is rounded at its far corners. Below 960px the first screen is
+   the same split turned on its side, and the sentences follow it, the paper
+   above and the glass below. */
 
 :root {
 	--paper: #f3ede1;
@@ -62,6 +64,11 @@ a {
 	color: inherit;
 }
 
+button {
+	font: inherit;
+	color: inherit;
+}
+
 :focus-visible {
 	outline: 2px solid #2c45c9;
 	outline-offset: 3px;
@@ -93,264 +100,269 @@ a {
 	color: var(--glass-ink);
 }
 
-/* The finance half */
-
-.fin {
-	background: var(--paper);
-	color: var(--ink);
-	font-size: 16px;
-	line-height: 1.45;
-}
+/* Labels at the top of each half */
 
 .side-top {
+	position: relative;
 	display: flex;
 	justify-content: space-between;
 	gap: 16px;
 	line-height: 1.3;
 }
-.fin .side-top,
+.fin-top,
 .cover-fin .side-top {
 	font-size: 13px;
 	letter-spacing: 0.22em;
 	text-transform: uppercase;
 	color: var(--ink-soft);
 }
-
-.fin .intro,
-.cover-fin .intro {
-	font-size: 25px;
-	line-height: 1.32;
-	text-wrap: pretty;
-}
-
-.fin a {
-	text-decoration-line: underline;
-	text-decoration-thickness: 1px;
-	text-underline-offset: 3px;
-	text-decoration-color: #2a211b66;
-}
-.fin a:hover {
-	text-decoration-color: var(--ink);
-}
-
-.entries {
-	display: grid;
-	gap: 14px;
-	margin-top: 4px;
-}
-.entries li {
-	display: grid;
-	grid-template-columns: 92px 1fr;
-	gap: 14px;
-	padding-top: 12px;
-	border-top: 1px solid var(--ink-faint);
-	line-height: 1.35;
-}
-.years {
-	font-size: 16.5px;
-	color: var(--ink-soft);
-	font-variant-numeric: oldstyle-nums;
-}
-.entries b {
-	display: block;
-	font-size: 19px;
-	font-weight: 600;
-}
-.entries i {
-	display: block;
-	font-size: 16px;
-}
-.entries p {
-	margin-top: 3px;
-	font-size: 15.5px;
-	color: #2a211bc7;
-}
-
-.fin-label {
-	display: block;
-	margin-top: 34px;
-	font-size: 12.5px;
-	font-weight: 500;
-	letter-spacing: 0.22em;
-	text-transform: uppercase;
-	color: var(--ink-soft);
-}
-.fin-label + .entries {
-	margin-top: 10px;
-}
-
-.courses {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 7px;
-	margin-top: 12px;
-}
-.courses li {
-	padding: 5px 12px;
-	border: 1px solid #2a211b40;
-	border-radius: 999px;
-	font-size: 15.5px;
-	font-style: italic;
-}
-
-.languages {
-	margin-top: 34px;
-	font-size: 16px;
-}
-.languages .fin-label {
-	display: inline;
-	margin: 0 12px 0 0;
-}
-
-.fin-links {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px 24px;
-	margin-top: 38px;
-	font-family: var(--sans);
-	font-size: 15px;
-	font-weight: 600;
-}
-.fin-links a {
-	text-decoration-thickness: 1.5px;
-	text-decoration-color: currentColor;
-}
-
-/* The technology half */
-
-.tech,
-.cover-tech {
-	position: relative;
-	color: var(--glass-ink);
-	font-family: var(--sans);
-	font-size: 15px;
-	line-height: 1.45;
-}
-
-.tech .side-top,
+.tech-top,
 .cover-tech .side-top {
-	position: relative;
 	font-size: 12.5px;
+	font-family: var(--sans);
 	font-weight: 650;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
 	color: var(--glass-soft);
 }
 
-.tech .intro,
-.cover-tech .intro {
-	position: relative;
-	font-size: 23px;
-	line-height: 1.3;
+/* The sentences: the paper half in the serif, the glass half in the sans, at
+   sizes that look alike. Side by side they share one line height, a whole
+   number of pixels, and start on the same line, so every line on the paper
+   sits level with its line in the glass. */
+
+:root {
+	--say: clamp(25px, min(2.4vw, 3.9vh), 38px);
+	--say-line: round(var(--say) * 1.3, 1px);
+	--intro: clamp(22px, min(1.9vw, 3vh), 29px);
+	--intro-line: round(var(--intro) * 1.3, 1px);
+}
+.intro-fin,
+.l {
+	font-size: var(--say);
+	line-height: var(--say-line);
+	letter-spacing: -0.005em;
+	text-wrap: balance;
+	color: var(--ink);
+}
+.intro-tech,
+.r .say {
+	font-family: var(--sans);
+	font-size: calc(var(--say) * 0.87);
+	line-height: var(--say-line);
 	font-weight: 520;
-	letter-spacing: -0.015em;
+	letter-spacing: -0.016em;
 	text-wrap: pretty;
+	color: var(--glass-ink);
+}
+.intro-fin {
+	font-style: italic;
+	font-size: var(--intro);
+	line-height: var(--intro-line);
+}
+.intro-tech {
+	font-size: calc(var(--intro) * 0.9);
+	line-height: var(--intro-line);
+	font-weight: 560;
 }
 
-.tech .body {
+.what {
+	margin-bottom: 16px;
+	font-size: 12.5px;
+	font-weight: 500;
+	line-height: 1.3;
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	color: var(--ink-soft);
+}
+.what .years {
+	margin-right: 0.9em;
+	font-variant-numeric: lining-nums;
+}
+
+/* Liquid glass: a block that blurs and brightens what lies behind it, with a
+   rim of light thickest where light would catch it. Under a mouse the light
+   moves to the pointer (scripts/glass.ts). */
+
+.liquid {
+	position: relative;
+	isolation: isolate;
+	background: linear-gradient(135deg, #ffffff75 0%, #ffffff29 38%, #ffffff1a 62%, #ffffff4d 100%);
+	-webkit-backdrop-filter: blur(20px) saturate(1.9) brightness(1.05);
+	backdrop-filter: blur(20px) saturate(1.9) brightness(1.05);
+	box-shadow:
+		inset 0 1px 1px #ffffffe6,
+		inset 0 -1px 1px #ffffff59,
+		inset 0 -16px 30px -20px #ffffff8c,
+		0 1px 2px #181c4614,
+		0 22px 48px -22px #181c4661;
+}
+.liquid::before,
+.liquid::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+}
+/* The rim. */
+.liquid::before {
+	padding: 1.5px;
+	background:
+		radial-gradient(240px circle at var(--mx, 16%) var(--my, 0%), #fffffff2, #ffffff00 70%),
+		linear-gradient(135deg, #ffffffd9, #ffffff26 30%, #ffffff00 55%, #ffffff33 80%, #ffffffa6);
+	-webkit-mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask:
+		linear-gradient(#000 0 0) content-box exclude,
+		linear-gradient(#000 0 0);
+}
+/* The sheen across the surface, behind the text. */
+.liquid::after {
+	z-index: -1;
+	background: radial-gradient(360px circle at var(--mx, 16%) var(--my, 0%), #ffffff59, #ffffff00 65%);
+	opacity: 0.6;
+	transition: opacity 0.4s;
+}
+.liquid.is-lit::after {
+	opacity: 1;
+}
+
+.pills {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	font-family: var(--sans);
+}
+.pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 9px 17px;
+	border-radius: 999px;
+	font-family: var(--sans);
+	font-size: 14.5px;
+	font-weight: 600;
+	text-decoration: none;
+	color: var(--glass-ink);
+}
+.pill.liquid {
+	-webkit-backdrop-filter: blur(12px) saturate(1.8) brightness(1.06);
+	backdrop-filter: blur(12px) saturate(1.8) brightness(1.06);
+	box-shadow:
+		inset 0 1px 1px #ffffffe6,
+		inset 0 -1px 1px #ffffff4d,
+		0 8px 18px -10px #181c4659;
+}
+.pill.liquid::before {
+	padding: 1px;
+}
+.pill-dark.liquid {
+	color: #fff;
+	background: linear-gradient(135deg, #2a2f45f0, #121521e6 55%, #1f2438eb);
+	box-shadow:
+		inset 0 1px 1px #ffffff40,
+		inset 0 -1px 1px #ffffff1a,
+		0 8px 18px -10px #181c4680;
+}
+.pill-dark.liquid::before {
+	opacity: 0.45;
+}
+.pill svg {
+	width: 10px;
+	height: 10px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.3;
+}
+.r-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 18px;
+}
+.r .pill {
+	font-size: 13.5px;
+	padding: 8px 15px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.pill svg {
+		transition: transform 0.3s;
+	}
+	.pill:hover svg {
+		transform: translate(2px, -2px);
+	}
+	.pill:active {
+		scale: 0.97;
+	}
+}
+
+/* The glass: a field of colour, and over it, on the cover and the 404, one
+   pane */
+
+.cover-tech,
+.ground-glass,
+.missing-tech {
 	position: relative;
 }
 
 .field {
 	position: absolute;
 	inset: 0;
+	/* Its canvas stays under the pane and the words laid over it. */
+	isolation: isolate;
 	overflow: hidden;
 	background: var(--field);
+	/* Where the surface that glows on it stands (scripts/heat.ts): its middle,
+	   as a share of the field's height from the top, and how much smaller it
+	   is drawn. */
+	--heat-y: 0.57;
+	--heat-zoom: 1;
 }
-.field i {
+/* On the home page the surface is drawn large, its peak rising clear of the
+   top of the sentence's block and its foot reaching down toward the links. */
+.ground-glass .field {
+	--heat-anchor: ".slide .r";
+	--heat-y: 0.1;
+	--heat-zoom: 0.83;
+}
+/* With no pane over it, the field is softened a little. */
+.ground-glass .field::after {
+	content: "";
 	position: absolute;
-	border-radius: 50%;
-	will-change: transform;
+	inset: 0;
+	background: #ffffff38;
 }
-.blob {
-	width: 62vmax;
-	height: 62vmax;
+.field canvas {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	transition: opacity 1.6s ease;
 }
-.blob-1 {
-	left: 20%;
-	top: -14%;
-	background: radial-gradient(closest-side, #8fb8ffd9, #8fb8ff00);
-	animation: drift-a 46s ease-in-out infinite alternate;
+.field.is-heat .heat {
+	opacity: 1;
 }
-.blob-2 {
-	left: 46%;
-	top: 26%;
-	background: radial-gradient(closest-side, #a497f0cc, #a497f000);
-	animation: drift-b 52s ease-in-out infinite alternate;
-}
-.blob-3 {
-	left: 4%;
-	top: 52%;
-	background: radial-gradient(closest-side, #ffc07acc, #ffc07a00);
-	animation: drift-a 58s ease-in-out infinite alternate-reverse;
-}
-.blob-4 {
-	left: -26%;
-	top: 6%;
-	background: radial-gradient(closest-side, #86d4c4cc, #86d4c400);
-	animation: drift-b 49s ease-in-out infinite alternate-reverse;
-}
-.orb {
-	width: 260px;
-	height: 260px;
-}
-.orb-1 {
-	left: 72%;
-	top: 120px;
-	background: linear-gradient(140deg, #5fb8f5, #8e7cf0);
-	animation: float-a 30s ease-in-out infinite alternate;
-}
-.orb-2 {
-	left: 18%;
-	top: 46%;
-	width: 200px;
-	height: 200px;
-	background: linear-gradient(140deg, #ffae5e, #f27aa0);
-	animation: float-b 34s ease-in-out infinite alternate;
-}
-.orb-3 {
-	left: 78%;
-	top: 72%;
-	width: 150px;
-	height: 150px;
-	background: linear-gradient(140deg, #55d0b2, #3f9ee6);
-	animation: float-a 38s ease-in-out infinite alternate-reverse;
+/* Without WebGL 2, a still glow where the surface would stand. */
+.field.no-heat {
+	background:
+		radial-gradient(42% 30% at 50% 57%, #ffb35a66, #ef7aa047 45%, #a99cf02e 75%, #a99cf000),
+		var(--field);
 }
 
-@keyframes drift-a {
-	to {
-		transform: translate(-9vmax, 7vmax) scale(1.08);
-	}
-}
-@keyframes drift-b {
-	to {
-		transform: translate(8vmax, -6vmax) scale(0.94);
-	}
-}
-@keyframes float-a {
-	to {
-		transform: translate(-60px, 80px);
-	}
-}
-@keyframes float-b {
-	to {
-		transform: translate(70px, -50px);
-	}
-}
-
-/* The pane runs along a track the length of its half and is kept a little
-   more than a screen tall, in view, since browsers stop blurring behind an
-   element far taller than the screen; its rounded corners show only at the
-   ends of the track. */
+/* The pane of the cover and the 404 is as tall as its section, which is no
+   taller than the screen. */
 .pane-track {
 	position: absolute;
 }
 .pane {
-	position: sticky;
-	top: calc(-1 * var(--round));
-	height: calc(100vh + 2 * var(--round) + 32px);
-	height: calc(100lvh + 2 * var(--round) + 32px);
-	max-height: 100%;
+	height: 100%;
 	background: linear-gradient(118deg, #ffffff6b 0%, #ffffff2e 32%, #ffffff1f 58%, #ffffff47 100%);
 	-webkit-backdrop-filter: blur(28px) saturate(1.8);
 	backdrop-filter: blur(28px) saturate(1.8);
@@ -362,285 +374,150 @@ a {
 		0 30px 80px -34px #23285a66;
 }
 
-.label {
-	margin-top: 28px;
-	font-size: 12px;
-	font-weight: 700;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--glass-soft);
-}
-.details > .label:first-child {
-	margin-top: 0;
-}
+/* Stepping through the sentences (scripts/deck.ts): the ticks, the arrows and
+   where the count stands. Shown only once the script runs. */
 
-.sites {
-	display: grid;
-	gap: 8px;
-	margin-top: 10px;
-}
-.site {
-	display: grid;
-	gap: 2px;
-	padding: 13px 18px 14px;
-	border-radius: 22px;
-	text-decoration: none;
-	background: #ffffff4d;
-	border: 1px solid #ffffff80;
-	box-shadow: inset 0 1px 0 #ffffffc2;
-}
-.site-head {
+.steps {
 	display: flex;
 	flex-wrap: wrap;
-	justify-content: space-between;
-	align-items: baseline;
-	gap: 0 16px;
-}
-.site-head b {
-	font-size: 17px;
-	font-weight: 650;
-	letter-spacing: -0.01em;
-}
-.site-url {
-	display: inline-flex;
 	align-items: center;
-	gap: 5px;
-	font-size: 13px;
-	font-weight: 600;
-	color: var(--glass-soft);
-}
-.site-url svg {
-	width: 10px;
-	height: 10px;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 1.3;
-}
-.site-what {
-	font-size: 14px;
-	font-weight: 550;
-	color: var(--glass-soft);
-}
-.site-detail {
-	font-size: 14px;
-}
-
-.chips {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 5px;
-	margin-top: 5px;
-}
-.chip {
-	font-size: 12px;
-	font-weight: 600;
-	padding: 3px 9px;
-	border-radius: 999px;
-	background: #1215210f;
-}
-.chips-large {
-	margin-top: 10px;
 	gap: 6px;
+	font-family: var(--sans);
 }
-.chips-large .chip {
-	font-size: 13.5px;
-	padding: 6px 12px;
-	background: #ffffff4d;
-	border: 1px solid #ffffff80;
-}
-
-.earlier {
-	display: grid;
-	gap: 10px;
-	margin-top: 10px;
-}
-.earlier li {
-	display: grid;
-	grid-template-columns: 82px 1fr;
-	gap: 12px;
-	font-size: 14px;
-}
-.earlier-years {
-	font-weight: 600;
-	color: var(--glass-soft);
-}
-.earlier-body b {
-	font-weight: 650;
-}
-.earlier-point {
-	display: block;
-	color: #121521c7;
-}
-
-.course-list {
-	display: grid;
-	gap: 6px;
-	margin-top: 10px;
-}
-.course-list li {
-	padding: 9px 14px;
-	border-radius: 14px;
-	background: #ffffff40;
-	font-weight: 550;
-}
-
-.school {
-	margin-top: 10px;
-}
-.school span {
-	display: block;
-	color: var(--glass-soft);
-}
-
-.pills {
-	position: relative;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-	margin-top: 36px;
-}
-.pill {
-	padding: 9px 16px;
-	border-radius: 999px;
-	font-size: 14.5px;
-	font-weight: 600;
-	text-decoration: none;
-	background: #ffffff59;
-	border: 1px solid #ffffff99;
-	box-shadow: inset 0 1px 0 #ffffffcc;
-}
-.pill-dark {
-	background: #121521e6;
-	border-color: #121521;
-	color: #fff;
-	box-shadow: none;
-}
-
-/* With a mouse, light follows the pointer over the glass: a broad glare over
-   the pane and a sharper light on whatever the pointer rests on, behind its
-   text (scripts/glass.ts). Cards lift, rows answer the pointer. */
-
-.glare {
+.steps[hidden] {
 	display: none;
 }
-.glare-track {
-	overflow: clip;
+.ticks {
+	display: flex;
+	flex: none;
+	margin-right: 10px;
+}
+.ticks li {
+	width: 22px;
+}
+.tick {
+	display: block;
+	width: 100%;
+	height: 30px;
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	position: relative;
+}
+.tick::after {
+	content: "";
+	position: absolute;
+	left: 4px;
+	right: 4px;
+	top: 14px;
+	height: 2px;
+	border-radius: 2px;
+	background: currentColor;
+	opacity: 0.25;
+	transition:
+		opacity 0.3s,
+		top 0.3s,
+		height 0.3s;
+}
+.tick[aria-current="true"]::after {
+	opacity: 1;
+	top: 13px;
+	height: 4px;
+}
+.step {
+	display: grid;
+	place-items: center;
+	width: 38px;
+	height: 38px;
+	padding: 0;
+	border-radius: 50%;
+	border: 1px solid currentColor;
+	border-color: color-mix(in srgb, currentColor 28%, transparent);
+	background: none;
+	cursor: pointer;
+	transition:
+		border-color 0.25s,
+		background-color 0.25s;
+}
+.step svg {
+	width: 15px;
+	height: 15px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.count {
+	min-width: 56px;
+	text-align: center;
+	font-size: 14px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.04em;
+	opacity: 0.7;
+}
+.count b {
+	font-weight: 700;
+	opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+	.step:hover {
+		border-color: currentColor;
+	}
+	.tick:hover::after {
+		opacity: 0.6;
+	}
+	.tick[aria-current="true"]:hover::after {
+		opacity: 1;
+	}
 }
 
-@media (hover: hover) and (pointer: fine) {
-	.glare {
-		display: block;
-		position: absolute;
-		left: 0;
-		top: 0;
-		width: 560px;
-		height: 560px;
-		margin: -280px 0 0 -280px;
-		border-radius: 50%;
-		background: radial-gradient(closest-side, #ffffff5c, #ffffff00);
-		transform: translate(var(--gx, -9999px), var(--gy, -9999px));
-		opacity: 0;
-		transition: opacity 0.45s;
-		pointer-events: none;
-	}
-	.is-lit .glare {
-		opacity: 1;
-	}
+/* One sentence at a time: every sentence stands in the same place and only
+   the current one shows. The one leaving stays a moment to fade, its halves
+   drawing back from the seam, while the next comes in toward it. */
+.deck .stage {
+	display: grid;
+	touch-action: pan-y;
+}
+.deck .slide {
+	grid-area: 1 / 1;
+	visibility: hidden;
+}
+.deck .slide.is-current,
+.deck .slide.is-leaving {
+	visibility: visible;
+}
+.deck .fin-part,
+.deck .r {
+	opacity: 0;
+	transition:
+		opacity 0.45s ease,
+		translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.deck .fin-part {
+	translate: -26px 0;
+}
+.deck .r {
+	translate: 26px 0;
+}
+.deck .is-current .fin-part,
+.deck .is-current .r {
+	opacity: 1;
+	translate: 0 0;
+	transition:
+		opacity 0.6s ease 0.12s,
+		translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s;
+}
+.deck .is-current .r {
+	transition-delay: 0.2s;
+}
 
-	.glint {
-		position: relative;
-		isolation: isolate;
-	}
-	.glint::before {
-		content: "";
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		border-radius: inherit;
-		background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), #ffffffc2, #ffffff00 72%);
-		opacity: 0;
-		transition: opacity 0.3s;
-		pointer-events: none;
-	}
-	.glint:hover::before {
-		opacity: 1;
-	}
-
-	.site {
-		transition:
-			background-color 0.3s,
-			border-color 0.3s,
-			box-shadow 0.3s,
-			transform 0.3s;
-	}
-	.site:hover {
-		transform: translateY(-2px);
-		background: #ffffff6b;
-		border-color: #ffffffd9;
-		box-shadow:
-			inset 0 1px 0 #ffffff,
-			0 18px 40px -22px #23285a66;
-	}
-	.site-url,
-	.site-url svg {
-		transition:
-			color 0.3s,
-			transform 0.3s;
-	}
-	.site:hover .site-url {
-		color: var(--glass-ink);
-	}
-	.site:hover .site-url svg {
-		transform: translate(2px, -2px);
-	}
-	.site .chip {
-		transition: background-color 0.3s;
-	}
-	.site:hover .chip {
-		background: #ffffff8c;
-	}
-
-	.chips-large .chip,
-	.course-list li,
-	.pill {
-		transition:
-			background-color 0.25s,
-			transform 0.25s;
-	}
-	.chips-large .chip:hover {
-		transform: translateY(-1px);
-		background: #ffffff80;
-	}
-	.course-list li:hover {
-		transform: translateX(4px);
-		background: #ffffff6b;
-	}
-	.pill:hover {
-		transform: translateY(-1px);
-		background: #ffffff8c;
-	}
-	.pill-dark:hover {
-		background: var(--glass-ink);
-	}
-
-	.earlier li,
-	.school {
-		margin: 0 -12px;
-		padding: 8px 12px;
-		border-radius: 16px;
-		transition: background-color 0.25s;
-	}
-	.earlier {
-		gap: 2px;
-		margin-top: 2px;
-	}
-	.school {
-		margin-top: 2px;
-	}
-	.earlier li:hover,
-	.school:hover {
-		background: #ffffff4d;
-	}
+/* The sentence waiting to come in sits off to the side; the halves clip it,
+   which, unlike hiding the overflow, keeps anything sticky inside working. */
+.halves {
+	overflow-x: clip;
 }
 
 /* Side by side, from 960px */
@@ -652,48 +529,61 @@ a {
 @media (min-width: 960px) {
 	/* No bounce past the top or the bottom: browsers fill it with the page's
 	   one background colour, which cannot be paper under the finance half
-	   and glass under the other. */
-	html {
+	   and glass under the other. While the sentences step, their script
+	   takes every scroll the page cannot use, bounce included; and WebKit
+	   stops scrolling the page with the wheel at all when this is set beside
+	   a wheel listener that may cancel. */
+	html:not(.deck) {
 		overscroll-behavior-y: none;
 	}
 
+	/* One screen: the name, the sentence and the way through them. Paper of
+	   its own, since the page's colour turns to the field's past the middle
+	   of a scroll (scripts/page.ts). */
 	.halves {
 		position: relative;
+		isolation: isolate;
+		background: var(--paper);
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		grid-template-rows: auto auto 1fr;
+		grid-template-rows: auto auto auto 1fr auto;
 		min-height: 100vh;
 		min-height: 100svh;
 	}
-	.side {
+	.ground-glass {
+		grid-column: 2;
 		grid-row: 1 / -1;
-		display: grid;
-		grid-template-rows: subgrid;
-		align-content: start;
-		padding-bottom: 72px;
+		z-index: -1;
 	}
-	.side-top {
+	/* The seam: the glass's edge, flush where the halves meet. */
+	.ground-glass::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: -0.5px;
+		width: 1px;
+		z-index: 1;
+		background: #ffffffd9;
+		box-shadow:
+			-1px 0 0 #0000000d,
+			0 0 14px #ffffffa6;
+	}
+
+	.fin-top,
+	.tech-top {
 		grid-row: 1;
 		padding-top: 30px;
 	}
-	.body {
-		grid-row: 3;
-		margin-top: 40px;
-	}
-	.details {
-		margin-top: 40px;
-	}
-
-	/* Each half's text keeps to about 620px and stays near the seam. */
-	.fin {
+	.fin-top {
 		grid-column: 1;
-		padding-left: max(56px, calc(100% - 64px - 620px));
+		padding-left: 56px;
 		padding-right: 64px;
 	}
-	.tech {
+	.tech-top {
 		grid-column: 2;
 		padding-left: 56px;
-		padding-right: max(calc(var(--edge) + 44px), calc(100% - 56px - 620px));
+		padding-right: calc(var(--edge) + 44px);
 	}
 
 	.name {
@@ -713,46 +603,123 @@ a {
 		padding-left: 0.08em;
 	}
 
-	.tech .pane-track {
-		top: var(--edge);
-		bottom: var(--edge);
-		left: 0;
-		right: var(--edge);
+	/* Each half's text keeps to about 600px and stays near the seam. */
+	.intro-fin,
+	.fin-part,
+	.steps {
+		padding-left: max(56px, calc(100% - 40px - 600px));
+		padding-right: 40px;
 	}
-	.tech .pane,
-	.tech .glare-track {
-		border-left: 0;
-		border-radius: 0 var(--round) var(--round) 0;
+	.intro-tech,
+	.tech-links {
+		padding-left: 40px;
+		padding-right: max(calc(var(--edge) + 44px), calc(100% - 40px - 600px));
 	}
-	/* The seam: the glass's edge, flush where the halves meet. */
-	.tech::before {
-		content: "";
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: -0.5px;
-		width: 1px;
-		z-index: 1;
-		background: #ffffffd9;
-		box-shadow:
-			-1px 0 0 #0000000d,
-			0 0 14px #ffffffa6;
+
+	.intro-line {
+		grid-column: 1 / -1;
+		grid-row: 3;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-items: baseline;
+		margin-top: 20px;
+	}
+	.intro-fin {
+		text-align: right;
+	}
+
+	.stage {
+		grid-column: 1 / -1;
+		grid-row: 4;
+		align-self: center;
+		padding: 48px 0;
+	}
+	.slide {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-items: baseline;
+	}
+	.deck .slide {
+		align-self: start;
+	}
+	.stage:not(.deck *) .slide + .slide {
+		margin-top: 64px;
+	}
+	/* The label above, then the two halves starting on the same line. */
+	.fin-part {
+		display: contents;
+	}
+	.what {
+		grid-column: 1;
+		grid-row: 1;
+		text-align: right;
+		padding-left: max(56px, calc(100% - 40px - 600px));
+		padding-right: 40px;
+	}
+	.l {
+		grid-column: 1;
+		grid-row: 2;
+		text-align: right;
+		padding-left: max(56px, calc(100% - 40px - 600px));
+		padding-right: 40px;
+	}
+	.r {
+		grid-column: 2;
+		grid-row: 2;
+		margin-right: max(calc(var(--edge) + 26px), calc(100% - 680px));
+		padding: 28px 40px 30px;
+		border-radius: 0 30px 30px 0;
+	}
+	/* Each half moves on its own when the label and text are not wrapped. */
+	.deck .what,
+	.deck .l {
+		opacity: 0;
+		translate: -26px 0;
+		transition:
+			opacity 0.45s ease,
+			translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+	}
+	.deck .is-current .what,
+	.deck .is-current .l {
+		opacity: 1;
+		translate: 0 0;
+		transition:
+			opacity 0.6s ease 0.12s,
+			translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s;
+	}
+
+	.steps,
+	.tech-links {
+		grid-row: 5;
+		align-self: center;
+		padding-bottom: 34px;
+	}
+	.steps {
+		grid-column: 1;
+		justify-content: flex-end;
+		color: var(--ink);
+	}
+	.count {
+		font-family: var(--serif);
+		font-size: 16px;
+		font-weight: 500;
+	}
+	.count b {
+		font-weight: 600;
+	}
+	.tech-links {
+		grid-column: 2;
 	}
 }
 
-/* A phone or a narrow window: the split on its side, then each page */
+/* A phone or a narrow window: the split on its side, then the sentences,
+   paper above and glass below */
 
 @media (max-width: 959.98px) {
-	/* The page's colour, which fills the bounce past either end, is paper
-	   near the top, where the finance half begins, and the field's colour
-	   near the end, where the glass ends (scripts/page.ts). */
 	:root {
 		--name: min(16vw, 76px);
-	}
-
-	.halves > .name,
-	.body > .intro {
-		display: none;
+		--pad: max(24px, calc((100vw - 620px) / 2));
+		--paper-h: clamp(220px, 30svh, 320px);
 	}
 
 	.cover {
@@ -766,8 +733,8 @@ a {
 		display: flex;
 		flex-direction: column;
 		gap: 18px;
-		padding-left: max(24px, calc((100% - 620px) / 2));
-		padding-right: max(24px, calc((100% - 620px) / 2));
+		padding-left: var(--pad);
+		padding-right: var(--pad);
 	}
 	.cover-fin {
 		background: var(--paper);
@@ -775,12 +742,16 @@ a {
 		padding-bottom: calc(var(--name) * 0.95 + 26px);
 	}
 	.cover-fin .intro {
-		font-size: 21px;
 		margin-top: auto;
+		font-size: 24px;
+		line-height: 1.28;
+		text-wrap: balance;
 	}
 	.cover-tech {
 		padding-top: calc(var(--name) * 0.95 + 22px);
 		padding-bottom: 36px;
+		color: var(--glass-ink);
+		font-family: var(--sans);
 	}
 	@supports (-webkit-touch-callout: none) {
 		.cover-tech {
@@ -788,7 +759,12 @@ a {
 		}
 	}
 	.cover-tech .intro {
-		font-size: 20px;
+		position: relative;
+		font-size: 21px;
+		line-height: 1.3;
+		font-weight: 540;
+		letter-spacing: -0.015em;
+		text-wrap: pretty;
 	}
 	.cover-tech .pills {
 		margin-top: auto;
@@ -798,6 +774,10 @@ a {
 		left: 10px;
 		right: 10px;
 		bottom: 10px;
+	}
+	.cover-tech .pane {
+		border-top: 0;
+		border-radius: 0 0 28px 28px;
 	}
 
 	/* The name sits on the seam: the first name just above it on the paper,
@@ -813,7 +793,7 @@ a {
 	.cover-name .first,
 	.cover-name .last {
 		position: absolute;
-		left: max(24px, calc((100% - 620px) / 2));
+		left: var(--pad);
 	}
 	.cover-name .first {
 		bottom: 0.06em;
@@ -822,58 +802,58 @@ a {
 		top: 0.02em;
 	}
 
-	.side {
-		display: block;
-		padding: 30px max(24px, calc((100% - 620px) / 2)) 48px;
-	}
-	.body {
-		margin-top: 22px;
-	}
-	.fin {
+	/* The sentences: a screen of their own, paper above, the field below,
+	   the glass block flush against the seam between them. */
+	.halves {
 		position: relative;
-		z-index: 0;
+		isolation: isolate;
+		background: var(--paper);
+		display: grid;
+		/* Never wider than the screen, whatever a row would take. */
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto auto 1fr;
+		min-height: 100vh;
+		min-height: 100svh;
+		padding-bottom: 40px;
 	}
-	.js .fin {
-		position: sticky;
-		top: min(0px, calc(100vh - var(--fin-h, 100vh)));
-		top: min(0px, calc(100svh - var(--fin-h, 100svh)));
-	}
-	.entries li {
-		grid-template-columns: 1fr;
-		gap: 2px;
-	}
-
-	.tech {
-		z-index: 1;
-		padding-bottom: 34px;
-		--glass-end: 10px;
-	}
-	/* Safari on an iPhone floats its toolbar over the end of the page, so
-	   the glass ends clear of it there. */
 	@supports (-webkit-touch-callout: none) {
-		.tech {
-			padding-bottom: 88px;
-			--glass-end: 64px;
+		.halves {
+			padding-bottom: 96px;
 		}
 	}
-	.tech .pane-track {
-		top: 0;
-		left: 10px;
-		right: 10px;
-		bottom: var(--glass-end);
+	.halves > .side-top,
+	.halves > .name,
+	.intro-line {
+		display: none;
 	}
-	.pane,
-	.glare-track {
-		border-top: 0;
-		border-radius: 0 0 28px 28px;
+	.ground-glass {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
 	}
-	.cover-tech .pane {
-		position: static;
-		height: 100%;
+	.deck .ground-glass {
+		top: max(var(--paper-h), var(--paper-fit, 0px));
 	}
-	/* The seam along the top of each piece of glass. */
-	.tech::before,
-	.cover-tech::before {
+	/* The surface's hot core stands under the sentence's block, which glows
+	   with it, its cooler rings spreading round the steps. */
+	.ground-glass .field {
+		--heat-anchor: ".steps";
+		--heat-y: -0.07;
+		--heat-zoom: 1;
+	}
+	.cover-tech .field {
+		--heat-y: 0.56;
+		--heat-zoom: 1.2;
+	}
+	/* iOS lifts the cover's links clear of its toolbar. */
+	@supports (-webkit-touch-callout: none) {
+		.cover-tech .field {
+			--heat-y: 0.5;
+		}
+	}
+	/* The seam along the top of the glass. */
+	.cover-tech::before,
+	.deck .ground-glass::before {
 		content: "";
 		position: absolute;
 		top: 0;
@@ -886,15 +866,61 @@ a {
 			0 -1px 0 #0000000d,
 			0 0 14px #ffffffa6;
 	}
-	.earlier li {
-		grid-template-columns: 1fr;
-		gap: 0;
+
+	.fin-part {
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		padding: 30px var(--pad) 26px;
+		background: var(--paper);
 	}
-	.orb-1 {
-		left: 62%;
-		top: 4%;
-		width: 190px;
-		height: 190px;
+	/* The tallest paper half sets the height where the screen's share is too
+	   small for it (scripts/deck.ts). */
+	.deck .fin-part {
+		height: max(var(--paper-h), var(--paper-fit, 0px));
+		background: none;
+	}
+	.what {
+		margin-bottom: 12px;
+		font-size: min(12px, 3.1vw);
+		letter-spacing: min(0.1em, 0.32vw);
+	}
+	.what .years {
+		margin-right: 0.7em;
+	}
+	/* Stacked, the halves keep line heights of their own. */
+	.l {
+		font-size: clamp(21px, 5.6vw, 26px);
+		line-height: 1.28;
+		text-wrap: pretty;
+	}
+	.r {
+		margin: 0 10px;
+		padding: 20px calc(var(--pad) - 10px) 24px;
+		border-radius: 0 0 26px 26px;
+	}
+	.r .say {
+		font-size: clamp(19px, 5vw, 23px);
+		line-height: 1.3;
+	}
+	.stage:not(.deck *) .slide + .slide {
+		margin-top: 28px;
+	}
+
+	.steps {
+		gap: 4px;
+		padding: 22px var(--pad) 0;
+		color: var(--glass-ink);
+	}
+	.ticks {
+		margin-right: 6px;
+	}
+	.ticks li {
+		width: min(18px, 4vw);
+	}
+	.tech-links {
+		align-self: end;
+		padding: 22px var(--pad) 0;
 	}
 }
 
@@ -918,7 +944,6 @@ a {
 	color: var(--ink-soft);
 }
 .missing-tech {
-	position: relative;
 	display: flex;
 	flex-direction: column;
 	justify-content: flex-end;
@@ -926,14 +951,16 @@ a {
 	color: var(--glass-ink);
 	font-family: var(--sans);
 }
+.missing-tech .field {
+	--heat-y: 0.66;
+}
 .missing-tech .pane-track {
 	top: var(--edge);
 	bottom: var(--edge);
 	left: 0;
 	right: var(--edge);
 }
-.missing-tech .pane,
-.missing-tech .glare-track {
+.missing-tech .pane {
 	border-left: 0;
 	border-radius: 0 var(--round) var(--round) 0;
 }
@@ -978,20 +1005,19 @@ a {
 	.missing-tech {
 		padding: 0 24px 40px;
 	}
+	.missing-tech .field {
+		--heat-y: 0.46;
+	}
 	.missing-tech .pane-track {
 		top: 0;
 		left: 10px;
 		right: 10px;
 		bottom: 10px;
 	}
-	.missing-tech .pane,
-	.missing-tech .glare-track {
+	.missing-tech .pane {
+		border-left: 1px solid #ffffffad;
 		border-top: 0;
 		border-radius: 0 0 28px 28px;
-	}
-	.missing-tech .pane {
-		position: static;
-		height: 100%;
 	}
 	.missing-text {
 		font-size: 20px;
@@ -1033,15 +1059,12 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.field i {
-		animation: none;
-	}
-	.site,
-	.site-url svg,
-	.chip,
-	.course-list li,
-	.pill {
+	.field canvas {
 		transition: none;
-		transform: none !important;
+	}
+	.deck .slide *,
+	.pill svg {
+		transition: none !important;
+		translate: none !important;
 	}
 }

@@ -1,160 +1,90 @@
-// What the site says, taken from the CV in ~/local/jobs/. The page shows it
-// as two sides: finance on paper, technology under the glass.
+// What the site says. Each line is one sentence about one piece of work: it
+// starts on the paper with the finance half and finishes under the glass with
+// the technology half. The wording is settled in the Claude doc "chemerysov.dev
+// text" and copied here. Every claim is in the CV in ~/local/jobs/, its
+// LinkedIn text, the project's own repository or Andrii's notes in that doc;
+// nothing here goes beyond them. A word joiner after a hyphen (co-founded,
+// co-wrote, start-up) keeps the word from breaking across two lines.
 
 export const person = {
 	name: "Andrii Chemerysov",
 	first: "Andrii",
 	town: "Lytham St Annes",
-	county: "Lancashire",
 	email: "achemerysov@gmail.com",
 	linkedin: "https://www.linkedin.com/in/achemerysov",
 	// A copy of ~/local/jobs/andrii-chemerysov-cv.pdf in public/.
 	cv: "/andrii-chemerysov-cv.pdf",
 };
 
-export interface Entry {
+export interface Line {
 	years: string;
-	org: string;
-	role: string;
-	points: string[];
-	href?: string;
-	url?: string;
-}
-
-// What the page says of the split itself.
-export const split = {
-	finance:
-		"My work has two halves, and this page is split the same way. I studied economics at the Wharton School, concentrating in finance, and have worked on investment research and company valuation.",
-	technology: "I design, build and host websites for companies, working directly with their founders.",
-};
-
-export const finance = {
-	courses: [
-		"Corporate Finance",
-		"Valuation",
-		"Investment Management",
-		"Fixed Income Securities",
-		"The Finance of Buyouts and Acquisitions",
-		"Shareholder Activism",
-		"International Financial Markets and Cryptocurrencies",
-		"Monetary Economics and the Global Economy (Honors)",
-		"Housing Markets",
-		"Accounting and Financial Reporting",
-		"Accounting and Business Analysis",
-		"Strategic Cost Analysis",
-		"Managerial Economics",
-		"Competitive Strategy",
-	],
-	education: {
-		years: "2020–2025",
-		org: "The Wharton School, University of Pennsylvania",
-		role: "BSc Economics, concentration in Finance",
-		points: ["Cum Laude, GPA 3.46/4.00 (UK equivalent: 2:1)"],
-	} satisfies Entry,
-	experience: [
-		{
-			years: "2026",
-			org: "Rightmove PLC Equity Valuation",
-			role: "Independent project",
-			href: "https://valuation.chemerysov.dev",
-			url: "valuation.chemerysov.dev",
-			points: [
-				"An independent valuation of the UK property portal, published as a website",
-			],
-		},
-		{
-			years: "2024",
-			org: "AVentures Capital",
-			role: "Investment and M&A Analyst Intern",
-			points: [
-				"Co-wrote Dealbook of Ukraine 2024, on investment in and M&A of Ukrainian tech companies",
-				"Researched the software services industry of Central and Eastern Europe",
-				"Helped find buyers for a stake in a health-tech portfolio company",
-			],
-		},
-	] satisfies Entry[],
-	leadership: [
-		{
-			years: "Since 2019",
-			org: "Ukraine Global Scholars",
-			role: "Senior Mentor",
-			points: ["Led the mentorship of 20 students who won $6M in full scholarships to US universities"],
-		},
-		{
-			years: "2019",
-			org: "European Youth Parliament",
-			role: "International Delegate",
-			points: ["Selected among the top 3% of more than 5,000 delegates from 40 countries for the International Session in Hamburg"],
-		},
-	] satisfies Entry[],
-	languages: "English, Ukrainian and Russian; some German and Italian",
-};
-
-export interface Site {
-	name: string;
-	url: string;
 	what: string;
-	detail: string;
-	stack: string[];
+	fin: string;
+	tech: string;
+	links?: { href: string; label: string }[];
 }
 
-export const technology = {
-	sites: [
-		{
-			name: "Cekani Design",
-			url: "cekanidesign.com",
-			what: "Architecture and interior design studio, New York",
-			detail: "Seven projects, the Ace Hotel and Warwick New York among them, presented from 23 GB of renders and photographs, with an inquiry form and a live Instagram feed.",
-			stack: ["Astro", "TypeScript", "GSAP", "WebGL", "Node.js"],
-		},
-		{
-			name: "Aruci Development",
-			url: "arucidevelopment.com",
-			what: "Construction company, New York",
-			detail: "Scroll-driven motion and film of the company's work, encoded in AV1 and H.264 with ffmpeg.",
-			stack: ["Astro", "TypeScript", "Tailwind CSS"],
-		},
-		{
-			name: "Oak Collegiate",
-			url: "oakcollegiate.com",
-			what: "College admissions and athletic recruiting advisory",
-			detail: "Web components and adaptive HLS video.",
-			stack: ["Astro", "TypeScript", "Tailwind CSS", "HLS"],
-		},
-	] satisfies Site[],
-	earlier: [
-		{
-			years: "2020",
-			org: "OpenVPN",
-			role: "Business Analyst Intern",
-			points: ["Analytics in PostgreSQL, Metabase and Tableau, and more than 60 user guides with tutorial videos for OpenVPN Cloud"],
-		},
-		{
-			years: "2019–2020",
-			org: "TouchGuide",
-			role: "Co-founder",
-			points: ["A hardware device to help blind people find their way; won a $2,000 UNICEF grant"],
-		},
-		{
-			years: "2019–2020",
-			org: "Gradder",
-			role: "Co-founder",
-			points: ["Software to bring school management in Ukraine online; Y Combinator's Startup School, and a $1,000 grant as a 2020 Diamond Challenge global finalist"],
-		},
-	] satisfies Entry[],
-	courses: [
-		"Programming Languages and Techniques",
-		"Mathematical Foundations of Computer Science",
-		"Probability",
-		"Statistical Inference",
-		"Stochastic Processes",
-		"Linear Algebra and Differential Equations",
-	],
-	tools: ["TypeScript", "Astro", "Python", "SQL", "Excel", "Docker", "Linux", "nginx", "Caddy", "GitHub Actions", "Playwright"],
-	school: {
-		years: "2012–2020",
-		org: "Technical Lyceum of Kyiv Polytechnic Institute",
-		role: "High school diploma with honours",
-		points: ["Honours in physics, mathematics and computer science"],
-	} satisfies Entry,
+// The sentence that explains the page, split as the others are.
+export const intro: Pick<Line, "fin" | "tech"> = {
+	fin: "Most of my work has a finance half",
+	tech: "and a technology half.",
 };
+
+// Each half names what the work took and, where Andrii's notes gave one, why
+// it mattered to him, at the level of a CV, not the details of how it was done.
+export const lines: Line[] = [
+	{
+		years: "2026",
+		what: "Rightmove PLC Equity Valuation",
+		fin: "To value Rightmove PLC I drew on more than 800 annual reports, filings and court papers,",
+		tech: "then set it all out on a website, to find out whether a valuation presented beautifully is easier to understand, and its weak points easier to see.",
+		links: [{ href: "https://valuation.chemerysov.dev", label: "valuation.chemerysov.dev" }],
+	},
+	{
+		years: "2024",
+		what: "AVentures Capital",
+		fin: "At AVentures Capital I researched and co-\u2060wrote the fund’s Dealbook of Ukraine 2024 on investment and M&A in Ukrainian tech,",
+		tech: "and talking to founders, people I had looked up to since my own start-\u2060ups, I came to believe that the future of work in finance runs through technology.",
+		links: [
+			{
+				href: "https://www.slideshare.net/slideshow/dealbook-of-ukraine-2024-edition-report/270058911",
+				label: "Dealbook of Ukraine 2024",
+			},
+		],
+	},
+	{
+		years: "2020–2025",
+		what: "The Wharton School",
+		fin: "At Wharton I graduated cum laude in economics with a concentration in finance, and a class in investment management let me see markets as a very large fund does, with far more capital than projects worth funding;",
+		tech: "alongside finance I took mathematics and computer science, and a course in stochastic processes taught me how far abstract mathematics reaches into questions that matter in finance, and to value it for its own sake.",
+	},
+	{
+		years: "2026",
+		what: "Cekani Design, New York",
+		fin: "For Cekani Design I spent our first calls learning the founder’s taste, from likes and dislikes to the aesthetic the whole studio was reaching for,",
+		tech: "then over many rounds designed and built its website to do justice to work I admired, learning from the gallery that a visitor in a hurry matters as much as the art, and making its zoom fluent enough to serve both.",
+		links: [{ href: "https://cekanidesign.com", label: "cekanidesign.com" }],
+	},
+	{
+		years: "2026",
+		what: "Client work",
+		fin: "For a New York construction company and a Pennsylvania admissions advisory I learned the rules each site had to follow, from construction advertising to minors’ data, and helped each owner stay ahead of them,",
+		tech: "then built both sites, trying to outdo the examples I was shown, and found that keeping video sharp while it loads fast takes far more work with encodings and compression than I had expected.",
+		links: [
+			{ href: "https://arucidevelopment.com", label: "arucidevelopment.com" },
+			{ href: "https://oakcollegiate.com", label: "oakcollegiate.com" },
+		],
+	},
+	{
+		years: "2020",
+		what: "OpenVPN, Kyiv",
+		fin: "As a business analyst intern at OpenVPN I analyzed live user data in SQL, on a scale I found daunting, and presented it in Tableau so the company could understand its users better,",
+		tech: "and wrote more than sixty guides, with tutorial videos, for the businesses using its cloud VPN, learning enough networking to attempt to see it through the eyes of the person setting it up.",
+	},
+	{
+		years: "2019–2020",
+		what: "Start-\u2060ups, Kyiv",
+		fin: "I co-\u2060founded two start-\u2060ups, TouchGuide and Gradder, learned as our main presenter to prepare every detail, then put the notes aside and speak to the person across the table about the problem we were solving, and won grants for them from UNICEF and the Diamond Challenge,",
+		tech: "building a navigation device for blind people and software for running schools; interviews in the places where blind people meet, which I had not known existed, showed me our device was not what they needed most.",
+	},
+];

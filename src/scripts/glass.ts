@@ -1,46 +1,43 @@
-// With a mouse, light follows the pointer over the glass: a broad glare over
-// the pane and a sharper one over whatever the pointer rests on (.glint).
-// The stylesheet draws both from the positions set here.
+// With a mouse, each block of glass (.liquid) catches the light where the
+// pointer is: its rim brightens nearest the pointer and a soft sheen crosses
+// its surface. A pill inside a block lights with the block around it. The
+// stylesheet draws both from the position set here; without a pointer the
+// light rests at the top left.
 
 const fine = matchMedia("(hover: hover) and (pointer: fine)");
+let lit: HTMLElement[] = [];
+let last: { x: number; y: number } | undefined;
+let frame = 0;
 
-for (const side of document.querySelectorAll<HTMLElement>(".tech, .cover-tech")) {
-	const track = side.querySelector<HTMLElement>(".glare-track");
-	if (!track) continue;
-	let last: { x: number; y: number; target: EventTarget | null } | undefined;
-	let frame = 0;
+const paint = () => {
+	frame = 0;
+	if (!last) return;
+	for (const el of lit) {
+		const box = el.getBoundingClientRect();
+		el.style.setProperty("--mx", `${last.x - box.left}px`);
+		el.style.setProperty("--my", `${last.y - box.top}px`);
+	}
+};
+const light = (els: HTMLElement[]) => {
+	for (const el of lit) if (!els.includes(el)) el.classList.remove("is-lit");
+	for (const el of els) el.classList.add("is-lit");
+	lit = els;
+};
 
-	const paint = () => {
-		frame = 0;
-		if (!last) return;
-		const box = track.getBoundingClientRect();
-		track.style.setProperty("--gx", `${last.x - box.left}px`);
-		track.style.setProperty("--gy", `${last.y - box.top}px`);
-		const glint = last.target instanceof Element ? last.target.closest<HTMLElement>(".glint") : null;
-		if (glint) {
-			const rect = glint.getBoundingClientRect();
-			glint.style.setProperty("--mx", `${last.x - rect.left}px`);
-			glint.style.setProperty("--my", `${last.y - rect.top}px`);
+addEventListener(
+	"pointermove",
+	(event) => {
+		if (!fine.matches || event.pointerType !== "mouse") return;
+		const els: HTMLElement[] = [];
+		let el = event.target instanceof Element ? event.target.closest<HTMLElement>(".liquid") : null;
+		while (el) {
+			els.push(el);
+			el = el.parentElement?.closest<HTMLElement>(".liquid") ?? null;
 		}
-	};
-	const schedule = () => {
-		if (!frame) frame = requestAnimationFrame(paint);
-	};
-
-	side.addEventListener(
-		"pointermove",
-		(event) => {
-			if (!fine.matches || event.pointerType !== "mouse") return;
-			last = { x: event.clientX, y: event.clientY, target: event.target };
-			side.classList.add("is-lit");
-			schedule();
-		},
-		{ passive: true },
-	);
-	side.addEventListener("pointerleave", () => {
-		last = undefined;
-		side.classList.remove("is-lit");
-	});
-	// The page moves under a still pointer as it scrolls.
-	addEventListener("scroll", () => last && schedule(), { passive: true });
-}
+		light(els);
+		last = { x: event.clientX, y: event.clientY };
+		if (lit.length && !frame) frame = requestAnimationFrame(paint);
+	},
+	{ passive: true },
+);
+document.documentElement.addEventListener("pointerleave", () => light([]));

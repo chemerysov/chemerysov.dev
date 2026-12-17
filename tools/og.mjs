@@ -5,12 +5,13 @@ import { chromium } from "playwright";
 import { serve } from "./serve.mjs";
 
 const site = await serve();
-const browser = await chromium.launch();
-// Reduced motion, so the field's colours stand where they start.
+// Software WebGL, so the surface on the field (scripts/heat.ts) is drawn.
+const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+// Reduced motion, so the surface stands still at the start of its cycle.
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
 await page.goto(site.url, { waitUntil: "load" });
 await page.evaluate(() => document.fonts.ready);
-await page.waitForTimeout(300);
+await page.waitForTimeout(1500);
 await page.screenshot({ path: "public/og-image.png" });
 await browser.close();
 site.close();

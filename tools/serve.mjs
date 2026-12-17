@@ -34,11 +34,14 @@ export function serve(dir = "dist") {
 		if (!file.startsWith(root)) return res.writeHead(403).end();
 		try {
 			if ((await stat(file)).isDirectory()) file = join(file, "index.html");
+			// Read before answering: a file gone mid-build falls to the 404
+			// below instead of sending headers twice.
+			const body = await readFile(file);
 			res.writeHead(200, {
 				"content-type": TYPES[extname(file)] ?? "application/octet-stream",
 				...(path === "/andrii-chemerysov-cv.pdf" ? {} : { "content-security-policy": POLICY }),
 			});
-			res.end(await readFile(file));
+			res.end(body);
 		} catch {
 			// As nginx does: the site's own 404 page, with the policy.
 			const missing = await readFile(join(root, "404.html")).catch(() => "Not found");

@@ -1,7 +1,7 @@
 // Screenshots the built site in Chromium, WebKit and Firefox at computer,
-// tablet and phone sizes, and screens down the page where the halves follow
-// each other, and reports sideways overflow, console errors, policy
-// violations and fonts that failed. Shots go to test/shots/.
+// tablet and phone sizes, in screens down the page, and reports sideways
+// overflow, console errors, policy violations and fonts that failed. Shots go
+// to test/shots/.
 // node test/shoot.mjs [--engines=chromium,webkit,firefox]
 import { chromium, webkit, firefox } from "playwright";
 import { mkdir } from "node:fs/promises";
@@ -25,6 +25,15 @@ for (const engine of engines) {
 	for (const [size, options] of Object.entries(sizes)) {
 		const context = await browser.newContext(engine === "firefox" ? { ...options, isMobile: undefined } : options);
 		const page = await context.newPage();
+		// WebKit's screenshots miss a WebGL canvas whose drawing buffer is not
+		// kept, so here, and only here, the field's surface keeps it.
+		if (engine === "webkit")
+			await page.addInitScript(() => {
+				const get = HTMLCanvasElement.prototype.getContext;
+				HTMLCanvasElement.prototype.getContext = function (type, options) {
+					return get.call(this, type, type === "webgl2" ? { ...options, preserveDrawingBuffer: true } : options);
+				};
+			});
 		const errors = [];
 		// WebKit's screenshots add a style of their own, which the policy
 		// refuses; that refusal is ignored once a screenshot has been taken.
@@ -46,35 +55,30 @@ for (const engine of engines) {
 			fonts: [...document.fonts].filter((f) => f.status === "error").map((f) => f.family),
 		}), width);
 		if (report.overflow > 0) problems.push(`${engine} ${size}: ${report.overflow}px sideways`);
+		// The halves clip sideways, which hides overflow from the check above:
+		// every visible element must also lie within the screen.
+		const outside = await page.evaluate((width) => [...document.querySelectorAll("main *")].filter((el) => {
+			const r = el.getBoundingClientRect();
+			return r.width && getComputedStyle(el).visibility !== "hidden" && !el.closest(".field") && (r.right > width + 0.5 || r.left < -0.5);
+		}).length, width);
+		if (outside) problems.push(`${engine} ${size}: ${outside} elements past the screen's edge`);
 		if (report.fonts.length) problems.push(`${engine} ${size}: fonts failed ${report.fonts}`);
 		const shot = `test/shots/${engine}-${size}`;
 		shotTaken = true;
 		await page.screenshot({ path: `${shot}.png` });
-		if (width >= 960) {
-			// Down the page on a computer: the middle and the end.
-			const total = await page.evaluate(() => document.documentElement.scrollHeight);
-			for (const [n, y] of [total / 2 - options.viewport.height / 2, total].entries()) {
-				await page.evaluate((y) => scrollTo(0, y), Math.round(y));
-				await page.waitForTimeout(250);
-				await page.screenshot({ path: `${shot}-scroll-${n + 1}.png` });
-			}
-		}
-		if (width < 960) {
-			// Down the page: the end of the finance page, the glass sliding
-			// over it, and the end.
-			const { start, fin, view, total } = await page.evaluate(() => ({
-				start: document.querySelector(".fin").offsetTop,
-				fin: document.querySelector(".fin").offsetHeight,
-				view: innerHeight,
-				total: document.documentElement.scrollHeight,
-			}));
-			const end = start + fin;
-			const stops = [start, end - view, end - view * 0.55, end - view * 0.1, total - view];
-			for (const [n, y] of stops.entries()) {
-				await page.evaluate((y) => scrollTo(0, y), Math.max(0, Math.round(y)));
-				await page.waitForTimeout(250);
-				await page.screenshot({ path: `${shot}-scroll-${n + 1}.png` });
-			}
+		// Screens down the page, each after the sentences there have come in,
+		// checking for sideways overflow at every stop.
+		const total = await page.evaluate(() => document.documentElement.scrollHeight);
+		const view = options.viewport.height;
+		const stops = [];
+		for (let y = view * 0.8; y < total - view; y += view * 0.8) stops.push(y);
+		stops.push(total - view);
+		for (const [n, y] of stops.entries()) {
+			await page.evaluate((y) => scrollTo(0, y), Math.round(y));
+			await page.waitForTimeout(1300);
+			const over = await page.evaluate((width) => document.documentElement.scrollWidth - width, width);
+			if (over > 0) problems.push(`${engine} ${size} at ${Math.round(y)}px: ${over}px sideways`);
+			await page.screenshot({ path: `${shot}-scroll-${String(n + 1).padStart(2, "0")}.png` });
 		}
 		// The 404 page, for any address the site does not have.
 		await page.goto(`${site.url}/no-such-page/`, { waitUntil: "load" });

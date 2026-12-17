@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#171717"/><path d="M21.7 10.64A7 7 0 1 0 21.7 21.36" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs>
+<radialGradient id="b" cx="64" cy="0" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6fa6ff"/><stop offset="1" stop-color="#6fa6ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="v" cx="44" cy="66" r="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a497f0"/><stop offset="1" stop-color="#a497f0" stop-opacity="0"/></radialGradient>
+<radialGradient id="t" cx="34" cy="30" r="26" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#86d4c4" stop-opacity=".7"/><stop offset="1" stop-color="#86d4c4" stop-opacity="0"/></radialGradient>
+<clipPath id="l"><rect width="32" height="64"/></clipPath>
+<clipPath id="r"><rect x="32" width="32" height="64"/></clipPath>
+</defs>
+<rect width="32" height="64" fill="#f3ede1"/>
+<rect x="32" width="32" height="64" fill="#e6e9f2"/><rect x="32" width="32" height="64" fill="url(#b)"/><rect x="32" width="32" height="64" fill="url(#v)"/><rect x="32" width="32" height="64" fill="url(#t)"/><rect x="32" width="32" height="64" fill="#fff" opacity=".38"/>
+<path d="M14.78 49L28.04 15L35.91 15L49.22 49L41.45 49L38.78 42.15L25.18 42.15L22.55 49ZM27.6 35.64L36.4 35.64L32.02 24.18Z" fill="#2a211b" clip-path="url(#l)"/>
+<path d="M14.78 49L28.04 15L35.91 15L49.22 49L41.45 49L38.78 42.15L25.18 42.15L22.55 49ZM27.6 35.64L36.4 35.64L32.02 24.18Z" fill="#121521" clip-path="url(#r)"/>
+<rect x="31.75" width=".5" height="64" fill="#fff" opacity=".9"/>
+</svg>

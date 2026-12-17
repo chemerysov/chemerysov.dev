@@ -1,19 +1,10 @@
-// Below the width of the halves the finance page stays put once read through,
-// and the glass slides up over it; the stylesheet does that once it knows the
-// finance page's height. On a phone this also sets the colours of Safari's
-// bands above and below the page.
+// On a phone this sets the colours of Safari's bands above and below the
+// page, and the page's own colour, which fills the bounce past either end.
 
 const root = document.documentElement;
 root.classList.add("js");
 
-const fin = document.querySelector<HTMLElement>(".fin");
-const glassed = [...document.querySelectorAll<HTMLElement>(".cover-tech, .tech, .missing-tech")];
-
-if (fin) {
-	const measure = () => fin.style.setProperty("--fin-h", `${fin.offsetHeight}px`);
-	new ResizeObserver(measure).observe(fin);
-	measure();
-}
+const glassed = [...document.querySelectorAll<HTMLElement>(".cover-tech, .ground-glass, .missing-tech")];
 
 // Safari 26 on an iPhone colours the strip above the page and the band
 // below it after an opaque element fixed at each edge, read once as it
