@@ -1,5 +1,5 @@
 // What the site says, taken from the CV in ~/local/jobs/. The page shows it
-// as two sides: finance in the letter, technology under the glass.
+// as two sides: finance on paper, technology under the glass.
 
 export const person = {
 	name: "Andrii Chemerysov",
@@ -8,7 +8,7 @@ export const person = {
 	county: "Lancashire",
 	email: "achemerysov@gmail.com",
 	linkedin: "https://www.linkedin.com/in/achemerysov",
-	// Not on the site yet; the PDF goes in public/ when it is published.
+	// A copy of ~/local/jobs/andrii-chemerysov-cv.pdf in public/.
 	cv: "/andrii-chemerysov-cv.pdf",
 };
 
