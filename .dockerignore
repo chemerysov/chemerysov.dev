@@ -1,5 +1,6 @@
-# Only what the image is built from.
+# Only what the image is built from: the site, which the workflow builds into
+# dist/ before the image.
 *
 !nginx.conf
-!placeholder
+!dist
 **/.DS_Store

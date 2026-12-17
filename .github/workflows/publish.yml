@@ -45,6 +45,21 @@ jobs:
       - name: which commit this builds
         run: echo "SHA=$(git rev-parse HEAD)" >>"$GITHUB_ENV"
 
+      # The site is built here rather than inside the image, which only
+      # copies the result.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: build the site
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm check
+          pnpm build
+
       # Docker Hub turns GitHub's runners away at times (429 from auth.docker.io),
       # so the builder and the nginx image come from Google's copy of it, which
       # serves the same digests.
@@ -74,10 +89,11 @@ jobs:
           labels: org.opencontainers.image.revision=${{ env.SHA }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
 
-      # Starts the image and asks it for what a visitor would: both pages, the
-      # www redirect, and every file the pages name, so a missing icon or font
-      # fails here rather than in someone's browser.
-      - name: the image must start and serve the site
+      # Starts the image and asks it for what a visitor would: the home page,
+      # the 404, the www redirect, and every file any page or stylesheet
+      # names, the CV and the picture for links included, so a missing font
+      # or file fails here rather than in someone's browser.
+      - name: the image must serve the site
         run: |
           docker run -d --name probe -p 127.0.0.1:8080:80 "${IMAGE}:test" >/dev/null
           trap 'docker rm -f probe >/dev/null' EXIT
@@ -89,18 +105,23 @@ jobs:
 
           [ "$(get /)" = "200 " ] && grep -q 'Chemerysov' /tmp/body && grep -q '</html>' /tmp/body ||
             { docker logs probe; echo "the home page is not served"; exit 1; }
-          [ "$(get /no-such-page)" = "404 " ] && grep -q 'Page not found' /tmp/body ||
+          [ "$(get /no-such-page/)" = "404 " ] && grep -q 'Page not found' /tmp/body ||
             { echo "an unknown path does not get the 404 page"; exit 1; }
           www=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Host: www.chemerysov.dev' http://127.0.0.1:8080/a?b)
           [ "$www" = "301 https://chemerysov.dev/a?b" ] ||
             { echo "www answers '$www' instead of a redirect to the apex"; exit 1; }
+          [ "$(get /robots.txt)" = "200 " ] ||
+            { echo "robots.txt is not served"; exit 1; }
 
-          docker cp probe:/usr/share/nginx/html /tmp/html
-          refs=$(grep -ohE '(href|src)="/[^"]*"|url\("/[^"]*"|https://chemerysov\.dev/[^"]+' /tmp/html/*.html /tmp/html/*.css |
-            sed -E 's/^(href|src)="//; s/^url\("//; s|^https://chemerysov\.dev||; s/"$//' | sort -u)
+          # The site's own address included, as the canonical link and the
+          # social tags give it.
+          refs=$( {
+            grep -rohE '(href|src)="/[^"]*"|(href|content)="https://chemerysov\.dev/[^"]*"' dist --include='*.html'
+            grep -ohE 'url\(/[^)]*\)' dist/_astro/*.css
+          } | sed -E 's/^[a-z-]+="//; s/^url\(//; s/[")]$//; s#^https://chemerysov\.dev##' | sed 's/#.*//' | grep '^/' | sort -u)
+          echo "$(echo "$refs" | wc -l) files named"
           for ref in $refs; do
             code=$(get "$ref"); code=${code%% *}
-            echo "  $code $ref"
             [ "$code" = "200" ] || { echo "$ref is named by a page and answers $code"; exit 1; }
           done
 

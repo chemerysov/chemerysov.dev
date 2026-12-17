@@ -1,0 +1,63 @@
+---
+// The finance half, on paper.
+import { person, finance, split, type Entry } from "../data/cv";
+
+const mail = `mailto:${person.email}`;
+const entries: Entry[] = [finance.education, ...finance.experience];
+---
+
+<section class="side fin" aria-labelledby="fin-label">
+	<p class="side-top" id="fin-label"><span>Finance</span><span>{person.town}, UK</span></p>
+	<div class="body">
+		<p class="intro">{split.finance}</p>
+		<div class="details">
+			<ol class="entries">
+				{
+					entries.map((entry) => (
+						<li>
+							<span class="years">{entry.years}</span>
+							<div>
+								<b>{entry.href ? <a href={entry.href}>{entry.org}</a> : entry.org}</b>
+								<i>{entry.role}</i>
+								{entry.points.map((point) => (
+									<p>{point}</p>
+								))}
+							</div>
+						</li>
+					))
+				}
+			</ol>
+
+			<h2 class="fin-label">Courses at Wharton</h2>
+			<ul class="courses">
+				{finance.courses.map((course) => <li>{course}</li>)}
+			</ul>
+
+			<h2 class="fin-label">Leadership and volunteering</h2>
+			<ol class="entries">
+				{
+					finance.leadership.map((entry) => (
+						<li>
+							<span class="years">{entry.years}</span>
+							<div>
+								<b>{entry.org}</b>
+								<i>{entry.role}</i>
+								{entry.points.map((point) => (
+									<p>{point}</p>
+								))}
+							</div>
+						</li>
+					))
+				}
+			</ol>
+
+			<p class="languages"><span class="fin-label">Languages</span>{finance.languages}</p>
+
+			<nav class="fin-links" aria-label="Curriculum vitae and contact">
+				<a href={person.cv}>Curriculum vitae</a>
+				<a href={person.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+				<a href={mail}>Email</a>
+			</nav>
+		</div>
+	</div>
+</section>

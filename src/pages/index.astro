@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+import Cover from "../components/Cover.astro";
+import Finance from "../components/Finance.astro";
+import Glass from "../components/Glass.astro";
+import { person } from "../data/cv";
+
+const description = `${person.name}: a Wharton graduate in economics and finance who also designs, builds and hosts websites.`;
+---
+
+<Base title={person.name} description={description}>
+	<main class="page">
+		<Cover />
+		<div class="halves">
+			<h1 class="name"><span class="first">{person.first}</span> <span class="last">Chemerysov</span></h1>
+			<Finance />
+			<Glass />
+		</div>
+	</main>
+</Base>

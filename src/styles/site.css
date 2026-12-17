@@ -1,0 +1,1050 @@
+/* Two halves, as the CV has: finance on paper to the left, technology under
+   glass to the right, with the name split where they meet. The glass is
+   square and flush along the seam and rounded at its far corners. Below
+   960px the first screen is the same split turned on its side, and the two
+   pages follow it, the glass sliding up over the paper. */
+
+:root {
+	--paper: #f3ede1;
+	--ink: #2a211b;
+	--ink-soft: #2a211bb3;
+	--ink-faint: #2a211b2e;
+	--glass-ink: #121521;
+	--glass-soft: #121521a8;
+	--field: #e6e9f2;
+	/* What a phone's edges show over the glass, and past the end of the
+	   page, for Safari's bands (scripts/page.ts). */
+	--band-glass: #eceef7;
+	--band-field: #e7e7f0;
+	--edge: 18px;
+	--round: 34px;
+	--name: clamp(64px, 8.2vw, 136px);
+	--serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
+	--sans: "Figtree Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+	color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	background: var(--paper);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	color: var(--ink);
+	font-family: var(--serif);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+p,
+ol,
+ul {
+	margin: 0;
+}
+
+ol,
+ul {
+	padding: 0;
+	list-style: none;
+}
+
+a {
+	color: inherit;
+}
+
+:focus-visible {
+	outline: 2px solid #2c45c9;
+	outline-offset: 3px;
+	border-radius: 2px;
+}
+
+/* The name, split where the halves meet */
+
+.name,
+.cover-name {
+	font-size: var(--name);
+	line-height: 0.95;
+	font-weight: 400;
+	white-space: nowrap;
+}
+.name .first,
+.cover-name .first {
+	font-family: var(--serif);
+	font-style: italic;
+	letter-spacing: -0.02em;
+	font-variation-settings: "opsz" 72;
+	color: var(--ink);
+}
+.name .last,
+.cover-name .last {
+	font-family: var(--sans);
+	font-weight: 760;
+	letter-spacing: -0.055em;
+	color: var(--glass-ink);
+}
+
+/* The finance half */
+
+.fin {
+	background: var(--paper);
+	color: var(--ink);
+	font-size: 16px;
+	line-height: 1.45;
+}
+
+.side-top {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	line-height: 1.3;
+}
+.fin .side-top,
+.cover-fin .side-top {
+	font-size: 13px;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: var(--ink-soft);
+}
+
+.fin .intro,
+.cover-fin .intro {
+	font-size: 25px;
+	line-height: 1.32;
+	text-wrap: pretty;
+}
+
+.fin a {
+	text-decoration-line: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+	text-decoration-color: #2a211b66;
+}
+.fin a:hover {
+	text-decoration-color: var(--ink);
+}
+
+.entries {
+	display: grid;
+	gap: 14px;
+	margin-top: 4px;
+}
+.entries li {
+	display: grid;
+	grid-template-columns: 92px 1fr;
+	gap: 14px;
+	padding-top: 12px;
+	border-top: 1px solid var(--ink-faint);
+	line-height: 1.35;
+}
+.years {
+	font-size: 16.5px;
+	color: var(--ink-soft);
+	font-variant-numeric: oldstyle-nums;
+}
+.entries b {
+	display: block;
+	font-size: 19px;
+	font-weight: 600;
+}
+.entries i {
+	display: block;
+	font-size: 16px;
+}
+.entries p {
+	margin-top: 3px;
+	font-size: 15.5px;
+	color: #2a211bc7;
+}
+
+.fin-label {
+	display: block;
+	margin-top: 34px;
+	font-size: 12.5px;
+	font-weight: 500;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: var(--ink-soft);
+}
+.fin-label + .entries {
+	margin-top: 10px;
+}
+
+.courses {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+	margin-top: 12px;
+}
+.courses li {
+	padding: 5px 12px;
+	border: 1px solid #2a211b40;
+	border-radius: 999px;
+	font-size: 15.5px;
+	font-style: italic;
+}
+
+.languages {
+	margin-top: 34px;
+	font-size: 16px;
+}
+.languages .fin-label {
+	display: inline;
+	margin: 0 12px 0 0;
+}
+
+.fin-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 24px;
+	margin-top: 38px;
+	font-family: var(--sans);
+	font-size: 15px;
+	font-weight: 600;
+}
+.fin-links a {
+	text-decoration-thickness: 1.5px;
+	text-decoration-color: currentColor;
+}
+
+/* The technology half */
+
+.tech,
+.cover-tech {
+	position: relative;
+	color: var(--glass-ink);
+	font-family: var(--sans);
+	font-size: 15px;
+	line-height: 1.45;
+}
+
+.tech .side-top,
+.cover-tech .side-top {
+	position: relative;
+	font-size: 12.5px;
+	font-weight: 650;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--glass-soft);
+}
+
+.tech .intro,
+.cover-tech .intro {
+	position: relative;
+	font-size: 23px;
+	line-height: 1.3;
+	font-weight: 520;
+	letter-spacing: -0.015em;
+	text-wrap: pretty;
+}
+
+.tech .body {
+	position: relative;
+}
+
+.field {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	background: var(--field);
+}
+.field i {
+	position: absolute;
+	border-radius: 50%;
+	will-change: transform;
+}
+.blob {
+	width: 62vmax;
+	height: 62vmax;
+}
+.blob-1 {
+	left: 20%;
+	top: -14%;
+	background: radial-gradient(closest-side, #8fb8ffd9, #8fb8ff00);
+	animation: drift-a 46s ease-in-out infinite alternate;
+}
+.blob-2 {
+	left: 46%;
+	top: 26%;
+	background: radial-gradient(closest-side, #a497f0cc, #a497f000);
+	animation: drift-b 52s ease-in-out infinite alternate;
+}
+.blob-3 {
+	left: 4%;
+	top: 52%;
+	background: radial-gradient(closest-side, #ffc07acc, #ffc07a00);
+	animation: drift-a 58s ease-in-out infinite alternate-reverse;
+}
+.blob-4 {
+	left: -26%;
+	top: 6%;
+	background: radial-gradient(closest-side, #86d4c4cc, #86d4c400);
+	animation: drift-b 49s ease-in-out infinite alternate-reverse;
+}
+.orb {
+	width: 260px;
+	height: 260px;
+}
+.orb-1 {
+	left: 72%;
+	top: 120px;
+	background: linear-gradient(140deg, #5fb8f5, #8e7cf0);
+	animation: float-a 30s ease-in-out infinite alternate;
+}
+.orb-2 {
+	left: 18%;
+	top: 46%;
+	width: 200px;
+	height: 200px;
+	background: linear-gradient(140deg, #ffae5e, #f27aa0);
+	animation: float-b 34s ease-in-out infinite alternate;
+}
+.orb-3 {
+	left: 78%;
+	top: 72%;
+	width: 150px;
+	height: 150px;
+	background: linear-gradient(140deg, #55d0b2, #3f9ee6);
+	animation: float-a 38s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes drift-a {
+	to {
+		transform: translate(-9vmax, 7vmax) scale(1.08);
+	}
+}
+@keyframes drift-b {
+	to {
+		transform: translate(8vmax, -6vmax) scale(0.94);
+	}
+}
+@keyframes float-a {
+	to {
+		transform: translate(-60px, 80px);
+	}
+}
+@keyframes float-b {
+	to {
+		transform: translate(70px, -50px);
+	}
+}
+
+/* The pane runs along a track the length of its half and is kept a little
+   more than a screen tall, in view, since browsers stop blurring behind an
+   element far taller than the screen; its rounded corners show only at the
+   ends of the track. */
+.pane-track {
+	position: absolute;
+}
+.pane {
+	position: sticky;
+	top: calc(-1 * var(--round));
+	height: calc(100vh + 2 * var(--round) + 32px);
+	height: calc(100lvh + 2 * var(--round) + 32px);
+	max-height: 100%;
+	background: linear-gradient(118deg, #ffffff6b 0%, #ffffff2e 32%, #ffffff1f 58%, #ffffff47 100%);
+	-webkit-backdrop-filter: blur(28px) saturate(1.8);
+	backdrop-filter: blur(28px) saturate(1.8);
+	border: 1px solid #ffffffad;
+	box-shadow:
+		inset 0 1px 0 #ffffffeb,
+		inset -1px 0 0 #ffffff8c,
+		inset 0 -1px 0 #ffffff59,
+		0 30px 80px -34px #23285a66;
+}
+
+.label {
+	margin-top: 28px;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--glass-soft);
+}
+.details > .label:first-child {
+	margin-top: 0;
+}
+
+.sites {
+	display: grid;
+	gap: 8px;
+	margin-top: 10px;
+}
+.site {
+	display: grid;
+	gap: 2px;
+	padding: 13px 18px 14px;
+	border-radius: 22px;
+	text-decoration: none;
+	background: #ffffff4d;
+	border: 1px solid #ffffff80;
+	box-shadow: inset 0 1px 0 #ffffffc2;
+}
+.site-head {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: baseline;
+	gap: 0 16px;
+}
+.site-head b {
+	font-size: 17px;
+	font-weight: 650;
+	letter-spacing: -0.01em;
+}
+.site-url {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--glass-soft);
+}
+.site-url svg {
+	width: 10px;
+	height: 10px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.3;
+}
+.site-what {
+	font-size: 14px;
+	font-weight: 550;
+	color: var(--glass-soft);
+}
+.site-detail {
+	font-size: 14px;
+}
+
+.chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	margin-top: 5px;
+}
+.chip {
+	font-size: 12px;
+	font-weight: 600;
+	padding: 3px 9px;
+	border-radius: 999px;
+	background: #1215210f;
+}
+.chips-large {
+	margin-top: 10px;
+	gap: 6px;
+}
+.chips-large .chip {
+	font-size: 13.5px;
+	padding: 6px 12px;
+	background: #ffffff4d;
+	border: 1px solid #ffffff80;
+}
+
+.earlier {
+	display: grid;
+	gap: 10px;
+	margin-top: 10px;
+}
+.earlier li {
+	display: grid;
+	grid-template-columns: 82px 1fr;
+	gap: 12px;
+	font-size: 14px;
+}
+.earlier-years {
+	font-weight: 600;
+	color: var(--glass-soft);
+}
+.earlier-body b {
+	font-weight: 650;
+}
+.earlier-point {
+	display: block;
+	color: #121521c7;
+}
+
+.course-list {
+	display: grid;
+	gap: 6px;
+	margin-top: 10px;
+}
+.course-list li {
+	padding: 9px 14px;
+	border-radius: 14px;
+	background: #ffffff40;
+	font-weight: 550;
+}
+
+.school {
+	margin-top: 10px;
+}
+.school span {
+	display: block;
+	color: var(--glass-soft);
+}
+
+.pills {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 36px;
+}
+.pill {
+	padding: 9px 16px;
+	border-radius: 999px;
+	font-size: 14.5px;
+	font-weight: 600;
+	text-decoration: none;
+	background: #ffffff59;
+	border: 1px solid #ffffff99;
+	box-shadow: inset 0 1px 0 #ffffffcc;
+}
+.pill-dark {
+	background: #121521e6;
+	border-color: #121521;
+	color: #fff;
+	box-shadow: none;
+}
+
+/* With a mouse, light follows the pointer over the glass: a broad glare over
+   the pane and a sharper light on whatever the pointer rests on, behind its
+   text (scripts/glass.ts). Cards lift, rows answer the pointer. */
+
+.glare {
+	display: none;
+}
+.glare-track {
+	overflow: clip;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.glare {
+		display: block;
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 560px;
+		height: 560px;
+		margin: -280px 0 0 -280px;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, #ffffff5c, #ffffff00);
+		transform: translate(var(--gx, -9999px), var(--gy, -9999px));
+		opacity: 0;
+		transition: opacity 0.45s;
+		pointer-events: none;
+	}
+	.is-lit .glare {
+		opacity: 1;
+	}
+
+	.glint {
+		position: relative;
+		isolation: isolate;
+	}
+	.glint::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		border-radius: inherit;
+		background: radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), #ffffffc2, #ffffff00 72%);
+		opacity: 0;
+		transition: opacity 0.3s;
+		pointer-events: none;
+	}
+	.glint:hover::before {
+		opacity: 1;
+	}
+
+	.site {
+		transition:
+			background-color 0.3s,
+			border-color 0.3s,
+			box-shadow 0.3s,
+			transform 0.3s;
+	}
+	.site:hover {
+		transform: translateY(-2px);
+		background: #ffffff6b;
+		border-color: #ffffffd9;
+		box-shadow:
+			inset 0 1px 0 #ffffff,
+			0 18px 40px -22px #23285a66;
+	}
+	.site-url,
+	.site-url svg {
+		transition:
+			color 0.3s,
+			transform 0.3s;
+	}
+	.site:hover .site-url {
+		color: var(--glass-ink);
+	}
+	.site:hover .site-url svg {
+		transform: translate(2px, -2px);
+	}
+	.site .chip {
+		transition: background-color 0.3s;
+	}
+	.site:hover .chip {
+		background: #ffffff8c;
+	}
+
+	.chips-large .chip,
+	.course-list li,
+	.pill {
+		transition:
+			background-color 0.25s,
+			transform 0.25s;
+	}
+	.chips-large .chip:hover {
+		transform: translateY(-1px);
+		background: #ffffff80;
+	}
+	.course-list li:hover {
+		transform: translateX(4px);
+		background: #ffffff6b;
+	}
+	.pill:hover {
+		transform: translateY(-1px);
+		background: #ffffff8c;
+	}
+	.pill-dark:hover {
+		background: var(--glass-ink);
+	}
+
+	.earlier li,
+	.school {
+		margin: 0 -12px;
+		padding: 8px 12px;
+		border-radius: 16px;
+		transition: background-color 0.25s;
+	}
+	.earlier {
+		gap: 2px;
+		margin-top: 2px;
+	}
+	.school {
+		margin-top: 2px;
+	}
+	.earlier li:hover,
+	.school:hover {
+		background: #ffffff4d;
+	}
+}
+
+/* Side by side, from 960px */
+
+.cover {
+	display: none;
+}
+
+@media (min-width: 960px) {
+	/* What shows past the top and the bottom as the page bounces: paper under
+	   the finance half and the field's colour under the glass. */
+	html {
+		background: linear-gradient(90deg, var(--paper) 50%, var(--field) 50%) var(--paper);
+	}
+
+	.halves {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-template-rows: auto auto 1fr;
+		min-height: 100vh;
+		min-height: 100svh;
+	}
+	.side {
+		grid-row: 1 / -1;
+		display: grid;
+		grid-template-rows: subgrid;
+		align-content: start;
+		padding-bottom: 72px;
+	}
+	.side-top {
+		grid-row: 1;
+		padding-top: 30px;
+	}
+	.body {
+		grid-row: 3;
+		margin-top: 40px;
+	}
+	.details {
+		margin-top: 40px;
+	}
+
+	/* Each half's text keeps to about 620px and stays near the seam. */
+	.fin {
+		grid-column: 1;
+		padding-left: max(56px, calc(100% - 64px - 620px));
+		padding-right: 64px;
+	}
+	.tech {
+		grid-column: 2;
+		padding-left: 56px;
+		padding-right: max(calc(var(--edge) + 44px), calc(100% - 56px - 620px));
+	}
+
+	.name {
+		grid-column: 1 / -1;
+		grid-row: 2;
+		z-index: 2;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-items: baseline;
+		margin-top: 26px;
+	}
+	.name .first {
+		text-align: right;
+		padding-right: 0.1em;
+	}
+	.name .last {
+		padding-left: 0.08em;
+	}
+
+	.tech .pane-track {
+		top: var(--edge);
+		bottom: var(--edge);
+		left: 0;
+		right: var(--edge);
+	}
+	.tech .pane,
+	.tech .glare-track {
+		border-left: 0;
+		border-radius: 0 var(--round) var(--round) 0;
+	}
+	/* The seam: the glass's edge, flush where the halves meet. */
+	.tech::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: -0.5px;
+		width: 1px;
+		z-index: 1;
+		background: #ffffffd9;
+		box-shadow:
+			-1px 0 0 #0000000d,
+			0 0 14px #ffffffa6;
+	}
+}
+
+/* A phone or a narrow window: the split on its side, then each page */
+
+@media (max-width: 959.98px) {
+	/* What shows past the ends as the page bounces: the field's colour below,
+	   where the glass ends, and paper above, where the finance half begins.
+	   The picture repeats down the page, so the copy above the page shows
+	   its lower half and the copy below it its upper half. */
+	html {
+		background: linear-gradient(to bottom, var(--band-field) 50%, var(--paper) 50%) var(--paper);
+	}
+	:root {
+		--name: min(16vw, 76px);
+	}
+
+	.halves > .name,
+	.body > .intro {
+		display: none;
+	}
+
+	.cover {
+		position: relative;
+		display: grid;
+		grid-template-rows: 1fr 1fr;
+		min-height: min(100vh, 780px);
+		min-height: min(100svh, 780px);
+	}
+	.cover-half {
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+		padding-left: max(24px, calc((100% - 620px) / 2));
+		padding-right: max(24px, calc((100% - 620px) / 2));
+	}
+	.cover-fin {
+		background: var(--paper);
+		padding-top: 26px;
+		padding-bottom: calc(var(--name) * 0.95 + 26px);
+	}
+	.cover-fin .intro {
+		font-size: 21px;
+		margin-top: auto;
+	}
+	.cover-tech {
+		padding-top: calc(var(--name) * 0.95 + 22px);
+		padding-bottom: 36px;
+	}
+	@supports (-webkit-touch-callout: none) {
+		.cover-tech {
+			padding-bottom: 104px;
+		}
+	}
+	.cover-tech .intro {
+		font-size: 20px;
+	}
+	.cover-tech .pills {
+		margin-top: auto;
+	}
+	.cover-tech .pane-track {
+		top: 0;
+		left: 10px;
+		right: 10px;
+		bottom: 10px;
+	}
+
+	/* The name sits on the seam: the first name just above it on the paper,
+	   the surname just below it on the glass. */
+	.cover-name {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 50%;
+		height: 0;
+		z-index: 2;
+	}
+	.cover-name .first,
+	.cover-name .last {
+		position: absolute;
+		left: max(24px, calc((100% - 620px) / 2));
+	}
+	.cover-name .first {
+		bottom: 0.06em;
+	}
+	.cover-name .last {
+		top: 0.02em;
+	}
+
+	.side {
+		display: block;
+		padding: 30px max(24px, calc((100% - 620px) / 2)) 48px;
+	}
+	.body {
+		margin-top: 22px;
+	}
+	.fin {
+		position: relative;
+		z-index: 0;
+	}
+	.js .fin {
+		position: sticky;
+		top: min(0px, calc(100vh - var(--fin-h, 100vh)));
+		top: min(0px, calc(100svh - var(--fin-h, 100svh)));
+	}
+	.entries li {
+		grid-template-columns: 1fr;
+		gap: 2px;
+	}
+
+	.tech {
+		z-index: 1;
+		padding-bottom: 34px;
+		--glass-end: 10px;
+	}
+	/* Safari on an iPhone floats its toolbar over the end of the page, so
+	   the glass ends clear of it there. */
+	@supports (-webkit-touch-callout: none) {
+		.tech {
+			padding-bottom: 88px;
+			--glass-end: 64px;
+		}
+	}
+	.tech .pane-track {
+		top: 0;
+		left: 10px;
+		right: 10px;
+		bottom: var(--glass-end);
+	}
+	.pane,
+	.glare-track {
+		border-top: 0;
+		border-radius: 0 0 28px 28px;
+	}
+	.cover-tech .pane {
+		position: static;
+		height: 100%;
+	}
+	/* The seam along the top of each piece of glass. */
+	.tech::before,
+	.cover-tech::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 1px;
+		z-index: 2;
+		background: #ffffffd9;
+		box-shadow:
+			0 -1px 0 #0000000d,
+			0 0 14px #ffffffa6;
+	}
+	.earlier li {
+		grid-template-columns: 1fr;
+		gap: 0;
+	}
+	.orb-1 {
+		left: 62%;
+		top: 4%;
+		width: 190px;
+		height: 190px;
+	}
+}
+
+/* The 404: the split with nothing in it but the words across the seam */
+
+.missing {
+	position: relative;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	min-height: 100vh;
+	min-height: 100svh;
+}
+.missing-fin {
+	background: var(--paper);
+	padding: 30px 64px 0 56px;
+}
+.missing-fin .side-top {
+	font-size: 13px;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: var(--ink-soft);
+}
+.missing-tech {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	padding: 0 62px 64px 56px;
+	color: var(--glass-ink);
+	font-family: var(--sans);
+}
+.missing-tech .pane-track {
+	top: var(--edge);
+	bottom: var(--edge);
+	left: 0;
+	right: var(--edge);
+}
+.missing-tech .pane,
+.missing-tech .glare-track {
+	border-left: 0;
+	border-radius: 0 var(--round) var(--round) 0;
+}
+.missing-text {
+	position: relative;
+	font-size: 23px;
+	font-weight: 520;
+	letter-spacing: -0.015em;
+}
+.missing-tech .pills {
+	margin-top: 20px;
+}
+.missing-name {
+	position: absolute;
+	/* The whole grid as its frame, not the home page's row for the name. */
+	grid-area: 1 / 1 / -1 / -1;
+	left: 0;
+	right: 0;
+	top: 40%;
+	margin: 0;
+	z-index: 2;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	align-items: baseline;
+}
+.missing-name .first {
+	text-align: right;
+	padding-right: 0.1em;
+}
+.missing-name .last {
+	padding-left: 0.08em;
+}
+
+@media (max-width: 959.98px) {
+	.missing {
+		grid-template-columns: 1fr;
+		grid-template-rows: 1fr 1fr;
+	}
+	.missing-fin {
+		padding: 26px 24px 0;
+	}
+	.missing-tech {
+		padding: 0 24px 40px;
+	}
+	.missing-tech .pane-track {
+		top: 0;
+		left: 10px;
+		right: 10px;
+		bottom: 10px;
+	}
+	.missing-tech .pane,
+	.missing-tech .glare-track {
+		border-top: 0;
+		border-radius: 0 0 28px 28px;
+	}
+	.missing-tech .pane {
+		position: static;
+		height: 100%;
+	}
+	.missing-text {
+		font-size: 20px;
+	}
+	/* On a phone the words sit on the seam, one above and one below. */
+	.missing-name {
+		top: 50%;
+		height: 0;
+		display: block;
+	}
+	.missing-name .first,
+	.missing-name .last {
+		position: absolute;
+		left: 24px;
+		padding: 0;
+	}
+	.missing-name .first {
+		bottom: 0.06em;
+	}
+	.missing-name .last {
+		top: 0.02em;
+	}
+}
+
+/* Bars that set Safari's bands on a phone (scripts/page.ts). */
+.bar {
+	position: fixed;
+	left: 0;
+	right: 0;
+	height: 12px;
+	z-index: 10;
+	pointer-events: none;
+}
+.bar-top {
+	top: 0;
+}
+.bar-bottom {
+	bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.field i {
+		animation: none;
+	}
+	.site,
+	.site-url svg,
+	.chip,
+	.course-list li,
+	.pill {
+		transition: none;
+		transform: none !important;
+	}
+}

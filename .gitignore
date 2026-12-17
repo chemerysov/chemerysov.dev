@@ -3,3 +3,11 @@
 # Agent instructions, tracked in chemerysov/other and linked here.
 CLAUDE.md
 AGENTS.md
+
+# Dependencies and build output.
+node_modules/
+dist/
+.astro/
+
+# Screenshots from the checks.
+test/shots/

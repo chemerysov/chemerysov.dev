@@ -2,12 +2,21 @@
 
 Personal website of Andrii Chemerysov.
 
-Until the site is ready, the domain serves the placeholder in `placeholder/`: static files behind nginx, with no build step.
+Built with Astro from `src/`, served by nginx.
 
 ## Local
 
 ```
-docker compose build
+pnpm install
+pnpm dev        # http://localhost:6011
+pnpm build
+pnpm preview    # http://localhost:6012
+```
+
+The production image serves `dist/`, so it is built after the site:
+
+```
+pnpm build && docker compose build
 docker run --rm -p 6012:80 ghcr.io/chemerysov/chemerysov:latest
 ```
 

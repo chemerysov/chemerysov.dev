@@ -1,0 +1,26 @@
+---
+// The first screen on a phone: the same split turned on its side, finance
+// above and technology below, with the name crossing the seam between them.
+import Field from "./Field.astro";
+import { person, split } from "../data/cv";
+
+const mail = `mailto:${person.email}`;
+---
+
+<header class="cover">
+	<div class="cover-half cover-fin">
+		<p class="side-top"><span>Finance</span><span>{person.town}, UK</span></p>
+		<p class="intro">{split.finance}</p>
+	</div>
+	<div class="cover-half cover-tech">
+		<Field />
+		<p class="side-top"><span>Technology</span><span>chemerysov.dev</span></p>
+		<p class="intro">{split.technology}</p>
+		<nav class="pills" aria-label="Curriculum vitae and contact">
+			<a class="pill pill-dark glint" href={person.cv}>Curriculum vitae</a>
+			<a class="pill glint" href={person.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+			<a class="pill glint" href={mail}>Email</a>
+		</nav>
+	</div>
+	<h1 class="cover-name"><span class="first">{person.first}</span> <span class="last">Chemerysov</span></h1>
+</header>

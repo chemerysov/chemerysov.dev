@@ -33,21 +33,10 @@ SEND="docker-compose.yml"
 # Whatever this repo can check cheaply and locally, before a build is worth
 # starting. The workflow is the real gate and runs its own checks regardless.
 preflight() {
-	# There is no build to fail when a page names a file that is not there, so
-	# check every local path the pages and the stylesheet name, the absolute
-	# ones in the social tags included.
-	local ref missing=0
-	while IFS= read -r ref; do
-		[ -f "placeholder/$ref" ] || {
-			echo "  placeholder/$ref is named by a page but does not exist"
-			missing=1
-		}
-	done < <(grep -ohE '(href|src)="/[^"]*"|url\("/[^"]*"|https://chemerysov\.dev/[^"]+' \
-		placeholder/*.html placeholder/*.css |
-		sed -E 's/^(href|src)="//; s/^url\("//; s|^https://chemerysov\.dev||; s/"$//; s|^/||' |
-		sort -u | grep .)
-	[ "$missing" -eq 0 ] || return 1
-	echo "  every file the pages name is present"
+	# Types and templates. The build itself is left to the workflow, which
+	# asks the image for every file the pages name.
+	pnpm check >/dev/null || { pnpm check; return 1; }
+	echo "  the site type-checks"
 
 	# A syntax slip in nginx.conf is worth catching before a build is triggered.
 	# docker info rather than the command alone: with the daemon stopped, the

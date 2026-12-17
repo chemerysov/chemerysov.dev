@@ -1,0 +1,21 @@
+---
+// Served by nginx for any address the site does not have: the same split,
+// the words broken across the seam as the name is on the home page.
+import Base from "../layouts/Base.astro";
+import Field from "../components/Field.astro";
+import { person } from "../data/cv";
+---
+
+<Base title={`Page not found · ${person.name}`} description="There is no page at this address." noindex>
+	<main class="missing">
+		<section class="missing-fin">
+			<p class="side-top"><span>Finance</span><span>chemerysov.dev</span></p>
+		</section>
+		<section class="missing-tech">
+			<Field />
+			<p class="missing-text">There is no page at this address.</p>
+			<nav class="pills" aria-label="Home"><a class="pill pill-dark glint" href="/">{person.name}</a></nav>
+		</section>
+		<h1 class="name missing-name"><span class="first">Page</span> <span class="last">not found</span></h1>
+	</main>
+</Base>
