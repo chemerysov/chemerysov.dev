@@ -650,10 +650,11 @@ a {
 }
 
 @media (min-width: 960px) {
-	/* What shows past the top and the bottom as the page bounces: paper under
-	   the finance half and the field's colour under the glass. */
+	/* No bounce past the top or the bottom: browsers fill it with the page's
+	   one background colour, which cannot be paper under the finance half
+	   and glass under the other. */
 	html {
-		background: linear-gradient(90deg, var(--paper) 50%, var(--field) 50%) var(--paper);
+		overscroll-behavior-y: none;
 	}
 
 	.halves {
@@ -742,13 +743,9 @@ a {
 /* A phone or a narrow window: the split on its side, then each page */
 
 @media (max-width: 959.98px) {
-	/* What shows past the ends as the page bounces: the field's colour below,
-	   where the glass ends, and paper above, where the finance half begins.
-	   The picture repeats down the page, so the copy above the page shows
-	   its lower half and the copy below it its upper half. */
-	html {
-		background: linear-gradient(to bottom, var(--band-field) 50%, var(--paper) 50%) var(--paper);
-	}
+	/* The page's colour, which fills the bounce past either end, is paper
+	   near the top, where the finance half begins, and the field's colour
+	   near the end, where the glass ends (scripts/page.ts). */
 	:root {
 		--name: min(16vw, 76px);
 	}

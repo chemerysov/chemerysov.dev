@@ -44,7 +44,14 @@ const glassAt = (y: number) =>
 		const box = el.getBoundingClientRect();
 		return box.top <= y && box.bottom > y;
 	});
+// The page's colour fills the bounce past either end: paper above the top,
+// the field's colour below the end, where the glass is.
+const ground = () => {
+	const past = scrollY > (root.scrollHeight - innerHeight) / 2;
+	root.style.backgroundColor = past && glassed.length ? tone("--band-field") : "";
+};
 const band = () => {
+	ground();
 	if (!banded.matches) {
 		setBar("top", null);
 		setBar("bottom", null);
