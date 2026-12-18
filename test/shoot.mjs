@@ -1,8 +1,9 @@
 // Screenshots the built site in Chromium, WebKit and Firefox at computer,
 // tablet and phone sizes, at every sentence where the page is one screen and
 // in screens down the page where it scrolls, and reports sideways overflow,
-// anything of the sentence shown that falls outside the screen, console
-// errors, policy violations and fonts that failed. Shots go to test/shots/.
+// anything of the sentence shown that falls outside the screen, a chart that
+// did not start, console errors, policy violations and fonts that failed.
+// Shots go to test/shots/.
 // node test/shoot.mjs [--engines=chromium,webkit,firefox]
 import { chromium, webkit, firefox } from "playwright";
 import { mkdir } from "node:fs/promises";
@@ -70,6 +71,9 @@ for (const engine of engines) {
 		}).length, width);
 		if (outside) problems.push(`${engine} ${size}: ${outside} elements past the screen's edge`);
 		if (report.fonts.length) problems.push(`${engine} ${size}: fonts failed ${report.fonts}`);
+		// A shader that fails to build throws nothing: the field falls back to
+		// a still glow.
+		if (await page.evaluate(() => document.querySelector(".field.no-heat") !== null)) problems.push(`${engine} ${size}: the chart did not start`);
 		const shot = `test/shots/${engine}-${size}`;
 		shotTaken = true;
 		await page.screenshot({ path: `${shot}.png` });

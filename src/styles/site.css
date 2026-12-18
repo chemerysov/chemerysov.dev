@@ -23,7 +23,27 @@
 	--name: clamp(64px, 8.2vw, 136px);
 	--serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
 	--sans: "Figtree Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+	/* Selected text on the paper: the ink and the paper changed over. A
+	   shade short of opaque, since WebKit thins an opaque selection colour
+	   until the page shows through it. */
+	--select: #2a211bfe;
+	--select-ink: var(--paper);
 	color-scheme: light;
+}
+/* Selected text on the glass half: the amber of the chart's peaks. */
+.tech-top,
+.name .last,
+.intro-tech,
+.r,
+.pills,
+.missing-tech {
+	--select: #ffb35cfe;
+	--select-ink: var(--glass-ink);
+}
+/* Each element's selection takes the colours of the half it stands in. */
+::selection {
+	background-color: var(--select);
+	color: var(--select-ink);
 }
 
 *,
@@ -318,6 +338,10 @@ button {
 	/* Its canvas stays under the pane and the words laid over it. */
 	isolation: isolate;
 	overflow: hidden;
+	/* Not part of a selection: WebKit would lay the selection's colour over
+	   the whole chart. */
+	-webkit-user-select: none;
+	user-select: none;
 	background: var(--field);
 	/* Where the chart that glows on it stands (scripts/heat.ts): its middle,
 	   as a share of the field's height from the top, and how much smaller it

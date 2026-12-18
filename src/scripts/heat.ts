@@ -7,7 +7,8 @@
 // the efficient frontier and a term structure. No axes and no labels.
 //
 // It answers the person reading. At rest it sways slowly and breathes. The
-// pointer turns it a little and lifts the curves under it. A step to another
+// pointer turns it a little and lifts the curves under it, wherever on the
+// screen it points, the lift gliding after it. A step to another
 // sentence (scripts/deck.ts sends deck:step) sends a wave through the stack,
 // each curve taking the new shape as the wave reaches it, while the camera
 // swings to that sentence's angle; hovering an arrow or a tick leans the
@@ -37,7 +38,7 @@ const FOV = Math.PI / 6;
 // Seconds the wave takes to cross the stack.
 const SWEEP = 0.85;
 // How far a hovered arrow or tick leans the shape toward its own.
-const LEAN = 0.2;
+const LEAN = 0.12;
 // The most points a field is drawn at below the width of a computer's layout.
 const PIXELS = 1.6e6;
 // Where the camera stands for each sentence: turn, rise and distance.
@@ -59,6 +60,7 @@ uniform float uZ;
 uniform float uW[${SHAPES}];
 uniform float uT;
 uniform vec3 uTouch;
+uniform float uAspect;
 uniform vec2 uWave;
 out float vT;
 out float vH;
@@ -128,9 +130,11 @@ float height(float x, float z) {
 	h += 0.014 * sin(0.7 * uT + 3.0 * x - 2.0 * z + 1.0) * smoothstep(0.0, 0.25, h);
 	// The wave of a step, where it is in the stack.
 	h += uWave.y * 0.1 * g(z * 0.5 + 0.5, uWave.x, 0.1) * (0.35 + h);
-	// The curves rise under the pointer.
-	vec2 d = (vec2(x, z) - uTouch.xy) / vec2(0.15, 0.2);
-	h += uTouch.z * exp(-0.5 * dot(d, d));
+	// The curves rise toward the pointer, each by how near its crest is to
+	// it on the screen, and a peak more than the floor.
+	vec4 crest = uProj * uView * vec4(x * ${WIDE}, max(h, 0.009) * ${LIFT}, z * ${DEEP}, 1.0);
+	vec2 d = (crest.xy / crest.w - uTouch.xy) * vec2(uAspect, 1.0) / 0.19;
+	h += uTouch.z * (0.6 + 0.8 * min(h, 1.0)) * exp(-0.5 * dot(d, d));
 	return h;
 }
 void main() {
@@ -234,39 +238,27 @@ const clamp = (x: number, low: number, high: number) => Math.min(high, Math.max(
 // within a third of it in `time`.
 const ease = (dt: number, time: number) => 1 - Math.exp(-dt / time);
 
-// A camera at eye looking at target: its axes, and its matrix by columns.
+// The matrix, by columns, of a camera at eye looking at target.
 const lookAt = (eye: Vec3, target: Vec3) => {
 	const z = unit(sub(eye, target));
 	const x = unit(cross([0, 1, 0], z));
 	const y = cross(z, x);
-	return {
-		x,
-		y,
-		z,
-		matrix: new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]),
-	};
+	return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
 };
 
-// A perspective whose middle stands at the share `at` of the height from the
-// top, rather than at half of it: the frame it sees at the distance `near`,
-// and its matrix.
+// The matrix of a perspective whose middle stands at the share `at` of the
+// height from the top, rather than at half of it.
 const perspective = (aspect: number, at: number, near = 0.1, far = 100) => {
 	const height = 2 * near * Math.tan(FOV / 2);
 	const width = aspect * height;
 	const top = height / 2 + (at - 0.5) * height;
 	const bottom = top - height;
-	return {
-		near,
-		width,
-		height,
-		bottom,
-		matrix: new Float32Array([
-			(2 * near) / width, 0, 0, 0,
-			0, (2 * near) / height, 0, 0,
-			0, (top + bottom) / height, -(far + near) / (far - near), -1,
-			0, 0, (-2 * far * near) / (far - near), 0,
-		]),
-	};
+	return new Float32Array([
+		(2 * near) / width, 0, 0, 0,
+		0, (2 * near) / height, 0, 0,
+		0, (top + bottom) / height, -(far + near) / (far - near), -1,
+		0, 0, (-2 * far * near) / (far - near), 0,
+	]);
 };
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -283,10 +275,11 @@ const page = {
 	steps: 0,
 	// The sentence a hovered arrow or tick leads to, or -1.
 	hint: -1,
-	// The pointer: where it is, how fast it moves, whether it is there at all.
+	// The pointer: where it is, how far it has travelled in all, whether it is
+	// there at all.
 	x: 0,
 	y: 0,
-	speed: 0,
+	travelled: 0,
 	there: false,
 	moved: -Infinity,
 	touch: false,
@@ -298,15 +291,12 @@ const page = {
 const busy = () => now() - Math.max(page.stepped, page.moved) < 2.5;
 
 const point = (x: number, y: number, touch: boolean) => {
-	const time = now();
-	const dt = Math.max(time - page.moved, 1 / 240);
-	const speed = Math.hypot(x - page.x, y - page.y) / dt;
-	page.speed += (Math.min(speed, 3000) - page.speed) * 0.25;
+	if (page.there) page.travelled += Math.hypot(x - page.x, y - page.y);
 	page.x = x;
 	page.y = y;
 	page.there = true;
 	page.touch = touch;
-	page.moved = time;
+	page.moved = now();
 };
 addEventListener("pointermove", (event) => point(event.clientX, event.clientY, event.pointerType !== "mouse"), { passive: true });
 // A finger's pointer events stop once the browser takes the gesture for a
@@ -403,7 +393,7 @@ const heat = (field: HTMLElement) => {
 	const build = () => {
 		slices = program(gl, sliceVertex, sliceFragment);
 		blur = program(gl, fullVertex, blurFragment);
-		for (const name of ["uProj", "uView", "uZ", "uW", "uT", "uTouch", "uWave", "uFade", "uFlare"]) where[name] = gl.getUniformLocation(slices, name);
+		for (const name of ["uProj", "uView", "uZ", "uW", "uT", "uTouch", "uAspect", "uWave", "uFade", "uFlare"]) where[name] = gl.getUniformLocation(slices, name);
 		for (const name of ["uTex", "uStep", "uGlow"]) where[name] = gl.getUniformLocation(blur, name);
 		// One curve: a strip of points along it, each at the foot and the crest.
 		const points = new Float32Array((PIECES + 1) * 4);
@@ -454,11 +444,19 @@ const heat = (field: HTMLElement) => {
 	let steps = page.steps;
 	let sweep = 0;
 	let flare = 0;
+	// How far the whole stack leans toward each shape, for a hovered arrow or
+	// tick, and a curve's weights with the lean taken in.
+	const lean = new Float32Array(SHAPES);
+	const leaning = new Float32Array(SHAPES);
+	const leant = new Float32Array(SHAPES);
 	// The camera, sprung toward the sentence's pose.
 	const camera = { turn: POSES[page.slide][0], rise: POSES[page.slide][1], reach: POSES[page.slide][2], turning: 0, rising: 0, reaching: 0 };
 	let pushes = page.pushes;
-	// The pointer on the floor of the stack, and how far it lifts the curves.
-	const touch = { x: 0, z: 0, lift: 0, turn: 0, rise: 0 };
+	// The pointer on the field, from -1 to 1 each way and up, how far it lifts
+	// the curves, how much it is moving, from 0 to 1, and how far it turns
+	// the camera; each with the speed it is changing at, where it is sprung.
+	const touch = { x: 0, y: 0, dx: 0, dy: 0, lift: 0, lifting: 0, stir: 0, turn: 0, turning: 0, rise: 0, rising: 0 };
+	let travelled = page.travelled;
 
 	const settle = () => {
 		goals.fill(page.slide);
@@ -468,6 +466,8 @@ const heat = (field: HTMLElement) => {
 		steps = page.steps;
 		sweep = 1;
 		flare = 0;
+		lean.fill(0);
+		leaning.fill(0);
 		[camera.turn, camera.rise, camera.reach] = POSES[page.slide];
 		camera.turning = camera.rising = camera.reaching = 0;
 	};
@@ -498,8 +498,7 @@ const heat = (field: HTMLElement) => {
 			if ((page.by > 0 ? 1 - u : u) <= sweep) goals[k] = page.slide;
 			for (let i = 0; i < SHAPES; i++) {
 				const n = k * SHAPES + i;
-				let goal = goals[k] === i ? 1 : 0;
-				if (page.hint >= 0 && page.hint !== page.slide) goal += ((page.hint === i ? 1 : 0) - goal) * LEAN;
+				const goal = goals[k] === i ? 1 : 0;
 				if (weights[n] === goal && speeds[n] === 0) continue;
 				// A shape rises with a little spring in it and falls without.
 				[weights[n], speeds[n]] = spring(weights[n], speeds[n], goal, 34, goal > weights[n] ? 0.62 : 1, dt);
@@ -509,11 +508,14 @@ const heat = (field: HTMLElement) => {
 				}
 			}
 		}
-		// The pointer turns the stack a little, and a page that scrolls turns
-		// it with the scroll.
+		// What the pointer does starts and stops slowly, on springs with no
+		// bounce in them. The lean of a hovered arrow or tick:
+		for (let i = 0; i < SHAPES; i++) [lean[i], leaning[i]] = spring(lean[i], leaning[i], page.hint === i && i !== page.slide ? LEAN : 0, 16, 1, dt);
+		// and the pointer turning the stack a little. A page that scrolls
+		// turns it with the scroll.
 		const mouse = page.there && !page.touch;
-		touch.turn += ((mouse ? (page.x / innerWidth - 0.5) * -0.26 : 0) - touch.turn) * ease(dt, 0.5);
-		touch.rise += ((mouse ? (page.y / innerHeight - 0.5) * 0.1 : 0) - touch.rise) * ease(dt, 0.5);
+		[touch.turn, touch.turning] = spring(touch.turn, touch.turning, mouse ? (page.x / innerWidth - 0.5) * -0.22 : 0, 9, 1, dt);
+		[touch.rise, touch.rising] = spring(touch.rise, touch.rising, mouse ? (page.y / innerHeight - 0.5) * 0.08 : 0, 9, 1, dt);
 		const [turn, rise, reach] = POSES[page.slide];
 		const sway = 0.15 * Math.sin(seconds / 4.6) + 0.05 * Math.sin(seconds / 2.9 + 1);
 		const scrolled = Math.sin((scrollY / Math.max(innerHeight, 1)) * 1.6) * 0.22;
@@ -529,15 +531,18 @@ const heat = (field: HTMLElement) => {
 		gl.uniformMatrix4fv(where.uProj, false, proj);
 		gl.uniformMatrix4fv(where.uView, false, view);
 		gl.uniform1f(where.uT, seconds);
-		gl.uniform3f(where.uTouch, touch.x, touch.z, touch.lift);
+		gl.uniform3f(where.uTouch, touch.x, touch.y, touch.lift);
+		gl.uniform1f(where.uAspect, canvas.width / canvas.height);
 		gl.uniform2f(where.uWave, page.by > 0 ? 1 - sweep : sweep, Math.sin(Math.PI * sweep));
 		gl.uniform1f(where.uFlare, flare);
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+		const kept = 1 - lean.reduce((sum, part) => sum + part, 0);
 		for (let k = 0; k < SLICES; k++) {
 			gl.uniform1f(where.uZ, depths[k]);
 			gl.uniform1f(where.uFade, fades[k]);
-			gl.uniform1fv(where.uW, weights.subarray(k * SHAPES, (k + 1) * SHAPES));
+			for (let i = 0; i < SHAPES; i++) leant[i] = weights[k * SHAPES + i] * kept + lean[i];
+			gl.uniform1fv(where.uW, leant);
 			gl.drawArrays(gl.TRIANGLE_STRIP, 0, (PIECES + 1) * 2);
 		}
 	};
@@ -564,33 +569,31 @@ const heat = (field: HTMLElement) => {
 		const middle: Vec3 = [0, 0.3 * LIFT, 0];
 		const eye: Vec3 = [Math.sin(turn) * Math.cos(rise) * distance, middle[1] + Math.sin(rise) * distance, Math.cos(turn) * Math.cos(rise) * distance];
 		const view = lookAt(eye, middle);
+		// No spring is stepped further than this at once.
+		const step = Math.min(dt, 0.05);
 
-		// Where the pointer falls on the floor of the stack.
+		// Where the pointer is on the field. The lift glides after it; with
+		// nothing lifted yet, it starts under the pointer.
 		const over = page.there && now() - page.moved < (page.touch ? 1.2 : 6) && box.width > 0;
 		if (over) {
-			const nx = ((page.x - box.left) / box.width) * 2 - 1;
-			const ny = 1 - ((page.y - box.top) / box.height) * 2;
-			const vx = (nx * lens.width) / 2;
-			const vy = lens.bottom + ((ny + 1) / 2) * lens.height;
-			const ray: Vec3 = [
-				view.x[0] * vx + view.y[0] * vy - view.z[0] * lens.near,
-				view.x[1] * vx + view.y[1] * vy - view.z[1] * lens.near,
-				view.x[2] * vx + view.y[2] * vy - view.z[2] * lens.near,
-			];
-			const floor = 0.12 * LIFT;
-			if (ray[1] < -1e-6) {
-				const far = (floor - eye[1]) / ray[1];
-				const px = clamp((eye[0] + ray[0] * far) / WIDE, -1.6, 1.6);
-				const pz = clamp((eye[2] + ray[2] * far) / DEEP, -1.6, 1.6);
-				const follow = touch.lift < 0.004 ? 1 : ease(dt, 0.11);
-				touch.x += (px - touch.x) * follow;
-				touch.z += (pz - touch.z) * follow;
+			const px = ((page.x - box.left) / box.width) * 2 - 1;
+			const py = 1 - ((page.y - box.top) / box.height) * 2;
+			if (touch.lift < 0.004) {
+				touch.x = px;
+				touch.y = py;
+				touch.dx = touch.dy = 0;
+			} else {
+				[touch.x, touch.dx] = spring(touch.x, touch.dx, px, 34, 1, step);
+				[touch.y, touch.dy] = spring(touch.y, touch.dy, py, 34, 1, step);
 			}
 		}
-		// It lifts more while the pointer moves and eases off when it rests.
-		const lift = over ? 0.06 + 0.1 * Math.min(1, page.speed / 900) : 0;
-		touch.lift += (lift - touch.lift) * ease(dt, lift > touch.lift ? 0.18 : 0.6);
-		page.speed *= Math.exp(-dt / 0.35);
+		// It lifts a little more while the pointer moves and eases off when it
+		// rests. How much the pointer is moving is taken frame by frame and
+		// smoothed, so that no single move of it shows.
+		const speed = dt > 0 ? (page.travelled - travelled) / Math.max(dt, 1 / 240) : 0;
+		travelled = page.travelled;
+		touch.stir += (Math.min(1, speed / 1200) - touch.stir) * ease(step, 0.5);
+		[touch.lift, touch.lifting] = spring(touch.lift, touch.lifting, over ? 0.11 + 0.07 * touch.stir : 0, 12, 1, step);
 
 		const w = Math.max(1, Math.round(canvas.width / 4));
 		const h = Math.max(1, Math.round(canvas.height / 4));
@@ -605,7 +608,7 @@ const heat = (field: HTMLElement) => {
 		gl.bindFramebuffer(gl.FRAMEBUFFER, small.buffer);
 		gl.viewport(0, 0, w, h);
 		gl.clear(gl.COLOR_BUFFER_BIT);
-		drawSlices(seconds, lens.matrix, view.matrix);
+		drawSlices(seconds, lens, view);
 		gl.bindFramebuffer(gl.FRAMEBUFFER, spare!.buffer);
 		gl.disable(gl.BLEND);
 		pass(small, [1.6 / w, 0], 0);
@@ -615,7 +618,7 @@ const heat = (field: HTMLElement) => {
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 		pass(spare!, [0, 1.6 / h], 0.5 + 0.3 * flare);
-		drawSlices(seconds, lens.matrix, view.matrix);
+		drawSlices(seconds, lens, view);
 	};
 
 	let frame = 0;
