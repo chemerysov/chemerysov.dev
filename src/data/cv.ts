@@ -41,6 +41,12 @@ export const lines: Line[] = [
 		links: [{ href: "https://valuation.chemerysov.dev", label: "valuation.chemerysov.dev" }],
 	},
 	{
+		years: "2020–2025",
+		what: "The Wharton School",
+		fin: "At Wharton I graduated cum laude in economics with a concentration in finance, and a class in investment management let me see markets as a very large fund does, with far more capital than projects worth funding;",
+		tech: "alongside finance I took mathematics and computer science, and a course in stochastic processes taught me how far abstract mathematics reaches into questions that matter in finance, and to value it for its own sake.",
+	},
+	{
 		years: "2024",
 		what: "AVentures Capital",
 		fin: "At AVentures Capital I researched and co-\u2060wrote the fund’s Dealbook of Ukraine 2024 on investment and M&A in Ukrainian tech,",
@@ -51,12 +57,6 @@ export const lines: Line[] = [
 				label: "Dealbook of Ukraine 2024",
 			},
 		],
-	},
-	{
-		years: "2020–2025",
-		what: "The Wharton School",
-		fin: "At Wharton I graduated cum laude in economics with a concentration in finance, and a class in investment management let me see markets as a very large fund does, with far more capital than projects worth funding;",
-		tech: "alongside finance I took mathematics and computer science, and a course in stochastic processes taught me how far abstract mathematics reaches into questions that matter in finance, and to value it for its own sake.",
 	},
 	{
 		years: "2026",
