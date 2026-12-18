@@ -1214,6 +1214,181 @@ button {
 	}
 }
 
+/* The cursors (scripts/cursor.ts), with a mouse and side by side: a reticle of
+   ink ticks on the paper and a drop of liquid glass on the glass half, each
+   in a layer over its own half that cuts it off at the seam. */
+
+.has-cursor,
+.has-cursor * {
+	cursor: none !important;
+}
+.cursor {
+	position: fixed;
+	top: 0;
+	bottom: 0;
+	z-index: 20;
+	display: none;
+	overflow: hidden;
+	pointer-events: none;
+}
+.has-cursor .cursor {
+	display: block;
+}
+.cursor-fin {
+	left: 0;
+	right: 50%;
+	/* Ink on the paper, and light on a selection's ink. */
+	mix-blend-mode: difference;
+}
+.cursor-tech {
+	left: 50%;
+	right: 0;
+}
+/* As wide as the window, whichever half its layer covers. */
+.cursor-plane {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 200%;
+}
+.cursor-tech .cursor-plane {
+	left: -100%;
+}
+.reticle,
+.drop,
+.drop-dot {
+	position: absolute;
+	left: 0;
+	top: 0;
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+.cursor-there .reticle,
+.cursor-there .drop,
+.cursor-there .drop-dot {
+	opacity: 1;
+}
+
+/* Four ticks round the pointer, --gx and --gy from it. A tick is a pixel
+   thick and sits on whole pixels of the screen, so it stays sharp. */
+.reticle {
+	width: 0;
+	height: 0;
+	--gx: 4px;
+	--gy: 4px;
+	--tick: 7px;
+	--thick: 1px;
+	--on: 0px;
+}
+@media (min-resolution: 2dppx) {
+	.reticle {
+		--thick: 1.5px;
+		--on: -0.5px;
+	}
+}
+.reticle i {
+	position: absolute;
+	left: 0;
+	top: 0;
+	/* The paper's colour less the ink's: over the paper the difference is the
+	   ink. */
+	background: #c9ccc6;
+	transition:
+		translate 0.14s cubic-bezier(0.2, 0.8, 0.2, 1),
+		width 0.14s cubic-bezier(0.2, 0.8, 0.2, 1),
+		height 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reticle i:nth-child(-n + 2) {
+	width: var(--thick);
+	height: var(--tick);
+}
+.reticle i:nth-child(n + 3) {
+	width: var(--tick);
+	height: var(--thick);
+}
+.reticle i:nth-child(1) {
+	translate: var(--on) calc(-1 * (var(--gy) + var(--tick)));
+}
+.reticle i:nth-child(2) {
+	translate: var(--on) var(--gy);
+}
+.reticle i:nth-child(3) {
+	translate: calc(-1 * (var(--gx) + var(--tick))) var(--on);
+}
+.reticle i:nth-child(4) {
+	translate: var(--gx) var(--on);
+}
+/* Over text the upright ticks meet in a stem and the level ones cap its
+   ends: a text cursor with serifs. */
+.reticle.is-text i:nth-child(-n + 2) {
+	height: 11px;
+}
+.reticle.is-text i:nth-child(1) {
+	translate: var(--on) -11px;
+}
+.reticle.is-text i:nth-child(2) {
+	translate: var(--on) 0;
+}
+.reticle.is-text i:nth-child(3) {
+	translate: -3.5px -11px;
+}
+.reticle.is-text i:nth-child(4) {
+	translate: -3.5px calc(11px - var(--thick));
+}
+
+/* The drop: clearer glass than the blocks, so the page reads through it. */
+.drop.liquid {
+	position: absolute;
+	border-radius: 999px;
+	background: linear-gradient(135deg, #ffffff8f 0%, #ffffff24 42%, #ffffff14 60%, #ffffff52 100%);
+	-webkit-backdrop-filter: blur(2.5px) saturate(1.7) brightness(1.07);
+	backdrop-filter: blur(2.5px) saturate(1.7) brightness(1.07);
+	box-shadow:
+		inset 0 1px 1px #ffffffe6,
+		inset 0 -1px 1px #ffffff66,
+		0 0 0 0.5px #1215211f,
+		0 7px 16px -7px #181c4680;
+	transition:
+		opacity 0.2s,
+		background-color 0.16s,
+		box-shadow 0.16s;
+}
+.drop.liquid::before {
+	padding: 1px;
+}
+/* Round a link it is a halo, lighter still, and the link reads sharp
+   through it. */
+.drop.is-wrapped {
+	background: linear-gradient(135deg, #ffffff47 0%, #fff0 36%, #fff0 64%, #ffffff29 100%);
+	-webkit-backdrop-filter: saturate(1.5);
+	backdrop-filter: saturate(1.5);
+}
+/* A caret is ink, not glass. */
+.drop.is-caret {
+	background: var(--glass-ink);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
+}
+.drop.is-caret::before,
+.drop.is-caret::after {
+	opacity: 0;
+}
+.drop-dot {
+	width: 5px;
+	height: 5px;
+	margin: -2.5px 0 0 -2.5px;
+	border-radius: 50%;
+	background: var(--glass-ink);
+	transition:
+		opacity 0.2s,
+		scale 0.16s;
+}
+.drop-dot.is-hidden {
+	scale: 0;
+}
+
 /* Bars that set Safari's bands on a phone, where the page scrolls
    (scripts/page.ts). */
 .bar {
@@ -1237,6 +1412,7 @@ button {
 	}
 	.deck .slide *,
 	.deck .slab,
+	.reticle i,
 	.pill svg {
 		transition: none !important;
 		translate: none !important;

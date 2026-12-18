@@ -24,6 +24,8 @@
 // named (other than none) and from the field's own top otherwise;
 // --heat-zoom draws it smaller.
 
+import { spring } from "./spring";
+
 const SHAPES = 7;
 // Curves in the stack, and the pieces each is drawn in.
 const SLICES = 64;
@@ -470,11 +472,6 @@ const heat = (field: HTMLElement) => {
 		leaning.fill(0);
 		[camera.turn, camera.rise, camera.reach] = POSES[page.slide];
 		camera.turning = camera.rising = camera.reaching = 0;
-	};
-
-	const spring = (value: number, speed: number, goal: number, stiff: number, damp: number, dt: number): [number, number] => {
-		speed += ((goal - value) * stiff - speed * 2 * damp * Math.sqrt(stiff)) * dt;
-		return [value + speed * dt, speed];
 	};
 
 	const advance = (seconds: number, dt: number) => {
