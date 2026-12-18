@@ -1,6 +1,5 @@
 ---
 import Base from "../layouts/Base.astro";
-import Cover from "../components/Cover.astro";
 import Field from "../components/Field.astro";
 import Deck from "../components/Deck.astro";
 import { person, intro } from "../data/cv";
@@ -11,7 +10,6 @@ const mail = `mailto:${person.email}`;
 
 <Base title={person.name} description={description}>
 	<main class="page">
-		<Cover />
 		<div class="halves">
 			<div class="ground-glass"><Field pane={false} /></div>
 			<p class="side-top fin-top"><span>Finance</span><span>{person.town}, UK</span></p>

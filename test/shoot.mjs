@@ -1,7 +1,8 @@
 // Screenshots the built site in Chromium, WebKit and Firefox at computer,
-// tablet and phone sizes, in screens down the page, and reports sideways
-// overflow, console errors, policy violations and fonts that failed. Shots go
-// to test/shots/.
+// tablet and phone sizes, at every sentence where the page is one screen and
+// in screens down the page where it scrolls, and reports sideways overflow,
+// anything of the sentence shown that falls outside the screen, console
+// errors, policy violations and fonts that failed. Shots go to test/shots/.
 // node test/shoot.mjs [--engines=chromium,webkit,firefox]
 import { chromium, webkit, firefox } from "playwright";
 import { mkdir } from "node:fs/promises";
@@ -14,6 +15,12 @@ const sizes = {
 	large: { viewport: { width: 1920, height: 1080 } },
 	tablet: { viewport: { width: 820, height: 1180 }, hasTouch: true },
 	phone: { viewport: { width: 402, height: 874 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
+	// What a phone's browser leaves of its screen: an iPhone with Safari's
+	// bars, a small Android, the narrowest still in use, and one on its side.
+	bars: { viewport: { width: 390, height: 688 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
+	small: { viewport: { width: 360, height: 560 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
+	narrow: { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
+	side: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
 };
 const kinds = { chromium, webkit, firefox };
 const site = await serve();
@@ -66,14 +73,29 @@ for (const engine of engines) {
 		const shot = `test/shots/${engine}-${size}`;
 		shotTaken = true;
 		await page.screenshot({ path: `${shot}.png` });
+		// Where the page is one screen, every sentence in turn, each after it
+		// has come in: nothing of it past the screen's edges, sideways or, on
+		// a phone that fits, down.
+		const view = options.viewport.height;
+		const still = await page.evaluate(() => document.documentElement.classList.contains("is-fit") || document.documentElement.scrollHeight <= innerHeight + 1);
+		const sentences = await page.evaluate(() => [...document.querySelectorAll(".tick")].filter((tick) => tick.getClientRects().length).length);
+		for (let n = 1; still && n < sentences; n++) {
+			await page.keyboard.press("ArrowDown");
+			await page.waitForTimeout(1500);
+			const out = await page.evaluate(([width, view]) => [...document.querySelectorAll(".slide.is-current *, .steps *, .tech-links *, .name span")].filter((el) => {
+				const r = el.getBoundingClientRect();
+				return r.width && (r.right > width + 0.5 || r.left < -0.5 || r.bottom > view + 0.5 || r.top < -0.5);
+			}).length, [width, view]);
+			if (out) problems.push(`${engine} ${size} sentence ${n}: ${out} elements past the screen's edge`);
+			await page.screenshot({ path: `${shot}-step-${String(n).padStart(2, "0")}.png` });
+		}
 		// Screens down the page, each after the sentences there have come in,
 		// checking for sideways overflow at every stop.
 		const total = await page.evaluate(() => document.documentElement.scrollHeight);
-		const view = options.viewport.height;
 		const stops = [];
 		for (let y = view * 0.8; y < total - view; y += view * 0.8) stops.push(y);
-		stops.push(total - view);
-		for (const [n, y] of stops.entries()) {
+		if (!still) stops.push(total - view);
+		for (const [n, y] of still ? [] : stops.entries()) {
 			await page.evaluate((y) => scrollTo(0, y), Math.round(y));
 			await page.waitForTimeout(1300);
 			const over = await page.evaluate((width) => document.documentElement.scrollWidth - width, width);

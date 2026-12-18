@@ -10,13 +10,15 @@ interface Props {
 	description: string;
 	// Kept out of search results, with no address of its own: the 404.
 	noindex?: boolean;
+	// One screen that does not scroll on a phone, set by the styles alone.
+	still?: boolean;
 }
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, still = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" class={still ? "still" : undefined}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />

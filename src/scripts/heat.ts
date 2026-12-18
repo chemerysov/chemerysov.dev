@@ -38,6 +38,8 @@ const FOV = Math.PI / 6;
 const SWEEP = 0.85;
 // How far a hovered arrow or tick leans the shape toward its own.
 const LEAN = 0.2;
+// The most points a field is drawn at below the width of a computer's layout.
+const PIXELS = 1.6e6;
 // Where the camera stands for each sentence: turn, rise and distance.
 const POSES: [number, number, number][] = [
 	[-0.36, 0.44, 1],
@@ -268,6 +270,7 @@ const perspective = (aspect: number, at: number, near = 0.1, far = 100) => {
 };
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
+const narrow = matchMedia("(max-width: 959.98px)");
 const start = performance.now();
 const now = () => (performance.now() - start) / 1000;
 
@@ -294,21 +297,21 @@ const page = {
 // A step or a moving pointer keeps the fields drawing at the screen's rate.
 const busy = () => now() - Math.max(page.stepped, page.moved) < 2.5;
 
-addEventListener(
-	"pointermove",
-	(event) => {
-		const time = now();
-		const dt = Math.max(time - page.moved, 1 / 240);
-		const speed = Math.hypot(event.clientX - page.x, event.clientY - page.y) / dt;
-		page.speed += (Math.min(speed, 3000) - page.speed) * 0.25;
-		page.x = event.clientX;
-		page.y = event.clientY;
-		page.there = true;
-		page.touch = event.pointerType !== "mouse";
-		page.moved = time;
-	},
-	{ passive: true },
-);
+const point = (x: number, y: number, touch: boolean) => {
+	const time = now();
+	const dt = Math.max(time - page.moved, 1 / 240);
+	const speed = Math.hypot(x - page.x, y - page.y) / dt;
+	page.speed += (Math.min(speed, 3000) - page.speed) * 0.25;
+	page.x = x;
+	page.y = y;
+	page.there = true;
+	page.touch = touch;
+	page.moved = time;
+};
+addEventListener("pointermove", (event) => point(event.clientX, event.clientY, event.pointerType !== "mouse"), { passive: true });
+// A finger's pointer events stop once the browser takes the gesture for a
+// scroll; its touch events go on.
+addEventListener("touchmove", (event) => point(event.touches[0].clientX, event.touches[0].clientY, true), { passive: true });
 document.documentElement.addEventListener("pointerleave", () => (page.there = false));
 document.addEventListener("deck:step", (event) => {
 	const { to, by } = (event as CustomEvent<{ to: number; by: number }>).detail;
@@ -648,7 +651,11 @@ const heat = (field: HTMLElement) => {
 
 	const fit = () => {
 		if (!field.clientWidth || !field.clientHeight) return;
-		const dpr = Math.min(devicePixelRatio || 1, 2);
+		// No more than twice the field's size, and on a phone or a tablet,
+		// where the field is the whole screen, no more points than it can
+		// draw sixty-four sheets over at the screen's rate.
+		const most = narrow.matches ? Math.sqrt(PIXELS / (field.clientWidth * field.clientHeight)) : 2;
+		const dpr = Math.min(devicePixelRatio || 1, 2, most);
 		canvas.width = Math.max(1, Math.round(field.clientWidth * dpr));
 		canvas.height = Math.max(1, Math.round(field.clientHeight * dpr));
 		read();
@@ -689,8 +696,7 @@ const heat = (field: HTMLElement) => {
 	field.classList.add("is-heat");
 };
 
-// A field takes its WebGL context the first time it comes on screen, so the
-// phone's cover, hidden on a computer, never takes one there.
+// A field takes its WebGL context the first time it comes on screen.
 for (const field of document.querySelectorAll<HTMLElement>(".field")) {
 	const first = new IntersectionObserver(([entry]) => {
 		if (!entry.isIntersecting) return;

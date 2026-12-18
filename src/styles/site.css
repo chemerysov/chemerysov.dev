@@ -2,9 +2,9 @@
    to the right, with the name split where they meet. Below it, one sentence
    at a time for each piece of work, stepped through in place: it starts on
    the paper and finishes in a block of liquid glass that sits flush against
-   the seam and is rounded at its far corners. Below 960px the first screen is
-   the same split turned on its side, and the sentences follow it, the paper
-   above and the glass below. */
+   the seam and is rounded at its far corners. Below 960px it is the same
+   split turned on its side, still one screen: the paper above, the glass
+   below, the name across the seam, and the sentences stepping in place. */
 
 :root {
 	--paper: #f3ede1;
@@ -77,23 +77,20 @@ button {
 
 /* The name, split where the halves meet */
 
-.name,
-.cover-name {
+.name {
 	font-size: var(--name);
 	line-height: 0.95;
 	font-weight: 400;
 	white-space: nowrap;
 }
-.name .first,
-.cover-name .first {
+.name .first {
 	font-family: var(--serif);
 	font-style: italic;
 	letter-spacing: -0.02em;
 	font-variation-settings: "opsz" 72;
 	color: var(--ink);
 }
-.name .last,
-.cover-name .last {
+.name .last {
 	font-family: var(--sans);
 	font-weight: 760;
 	letter-spacing: -0.055em;
@@ -109,15 +106,14 @@ button {
 	gap: 16px;
 	line-height: 1.3;
 }
-.fin-top,
-.cover-fin .side-top {
+.fin-top {
 	font-size: 13px;
 	letter-spacing: 0.22em;
 	text-transform: uppercase;
 	color: var(--ink-soft);
 }
 .tech-top,
-.cover-tech .side-top {
+.tag {
 	font-size: 12.5px;
 	font-family: var(--sans);
 	font-weight: 650;
@@ -301,10 +297,16 @@ button {
 	}
 }
 
-/* The glass: a field of colour, and over it, on the cover and the 404, one
-   pane */
+/* How far the phone's name has turned onto its side, from 0 to 1; a number
+   of its own so that it can move by itself. */
+@property --turn {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
+}
 
-.cover-tech,
+/* The glass: a field of colour, and over it, on the 404, one pane */
+
 .ground-glass,
 .missing-tech {
 	position: relative;
@@ -327,7 +329,7 @@ button {
    clear of the top of the sentence's block, and its nearest curves run down
    past the links. */
 .ground-glass .field {
-	--heat-anchor: ".slide .r";
+	--heat-anchor: ".slide:not(.slide-intro) .r";
 	--heat-y: 0.08;
 	--heat-zoom: 0.86;
 }
@@ -357,8 +359,8 @@ button {
 		var(--field);
 }
 
-/* The pane of the cover and the 404 is as tall as its section, which is no
-   taller than the screen. */
+/* The 404's pane is as tall as its section, which is no taller than the
+   screen. */
 .pane-track {
 	position: absolute;
 }
@@ -480,7 +482,8 @@ button {
    sentence leaving go the way the step went, and the next sentence's lines
    follow them in, each line on the paper together with its line in the
    glass. scripts/deck.ts numbers the lines (--i) and says which way the step
-   goes (--by). */
+   goes (--by), and holds the lines coming in a moment longer (--late) while
+   the phone's name turns. */
 .deck .stage {
 	position: relative;
 	display: grid;
@@ -497,6 +500,7 @@ button {
 	visibility: visible;
 }
 .deck .what,
+.deck .tag,
 .deck .w,
 .deck .r-links {
 	opacity: 0;
@@ -505,13 +509,15 @@ button {
 .deck .w {
 	display: inline-block;
 }
-.deck .what {
+.deck .what,
+.deck .tag {
 	--i: -1;
 }
 .deck .is-current .what,
+.deck .is-current .tag,
 .deck .is-current .w,
 .deck .is-current .r-links {
-	--wait: calc(0.2s + var(--i, 0) * 0.05s);
+	--wait: calc(0.2s + var(--late, 0s) + var(--i, 0) * 0.05s);
 	opacity: 1;
 	translate: 0 0;
 	transition:
@@ -520,6 +526,7 @@ button {
 		filter 0.55s ease var(--wait);
 }
 .deck .is-leaving .what,
+.deck .is-leaving .tag,
 .deck .is-leaving .w,
 .deck .is-leaving .r-links {
 	--wait: calc(var(--i, 0) * 0.02s + 0.02s);
@@ -532,10 +539,12 @@ button {
 /* With a mouse, on a computer, the lines also come into focus as they arrive. */
 @media (hover: hover) and (pointer: fine) {
 	.deck .what,
+	.deck .tag,
 	.deck .w {
 		filter: blur(5px);
 	}
 	.deck .is-current .what,
+	.deck .is-current .tag,
 	.deck .is-current .w {
 		filter: blur(0);
 	}
@@ -545,6 +554,12 @@ button {
    is and takes the size of the sentence shown (scripts/deck.ts measures it). */
 .slab {
 	display: none;
+}
+/* Where the slab ends, for the chart to stand by on a phone. */
+.slab-end {
+	position: absolute;
+	left: 0;
+	bottom: 0;
 }
 .deck .slab {
 	display: block;
@@ -580,11 +595,14 @@ button {
 
 /* Side by side, from 960px */
 
-.cover {
-	display: none;
-}
-
 @media (min-width: 960px) {
+	/* The sentence that explains the page stays under the name, not among
+	   the sentences stepped through. */
+	.slide.slide-intro,
+	.tick-intro {
+		display: none;
+	}
+
 	/* No bounce past the top or the bottom: browsers fill it with the page's
 	   one background colour, which cannot be paper under the finance half
 	   and glass under the other. While the sentences step, their script
@@ -700,7 +718,7 @@ button {
 	.deck .slide {
 		align-self: start;
 	}
-	.stage:not(.deck *) .slide + .slide {
+	.stage:not(.deck *) .slide:not(.slide-intro) + .slide {
 		margin-top: 64px;
 	}
 	/* The label above, then the two halves starting on the same line. */
@@ -755,218 +773,279 @@ button {
 	}
 }
 
-/* A phone or a narrow window: the split on its side, then the sentences,
-   paper above and glass below */
+/* A phone or a narrow window: the split on its side. The paper is the top of
+   the screen and ends where the sentence's paper half ends; the field lies
+   under everything below, with the sentence's block of glass flush against
+   the seam. The steps stand on the paper and the links on the field, as on a
+   computer. The sentence that explains the page is the first of them, with
+   the name across its seam at full size; for the rest the name turns onto
+   its side and runs down the left edge, still crossing the seam. */
 
 @media (max-width: 959.98px) {
 	:root {
-		--name: min(16vw, 76px);
-		--pad: max(24px, calc((100vw - 620px) / 2));
-		--paper-h: clamp(220px, 30svh, 320px);
+		--name: min(16vw, 104px);
+		--pad: max(22px, calc((100vw - 620px) / 2));
+		/* The name on its side: its size, how thick it then is, and where the
+		   text beside it starts. */
+		--spine: clamp(30px, 9.2vw, 44px);
+		--spine-w: calc(var(--spine) * 0.95);
+		--text-x: calc(var(--pad) + var(--spine-w) + 12px);
+		/* How tall the opening's paper is: its seam a little above the middle
+		   of the screen. */
+		--intro-paper: max(calc(45svh - 50px), calc(var(--name) * 0.95 + 150px));
 	}
 
-	.cover {
-		position: relative;
-		display: grid;
-		grid-template-rows: 1fr 1fr;
-		min-height: min(100vh, 780px);
-		min-height: min(100svh, 780px);
+	/* One screen, where it fits (scripts/deck.ts sizes the type until it
+	   does): nothing scrolls, and the field runs on below the window, where
+	   Safari's toolbar floats over it. */
+	html.is-fit {
+		overflow: hidden;
+		overscroll-behavior: none;
 	}
-	.cover-half {
-		display: flex;
-		flex-direction: column;
-		gap: 18px;
-		padding-left: var(--pad);
-		padding-right: var(--pad);
-	}
-	.cover-fin {
-		background: var(--paper);
-		padding-top: 26px;
-		padding-bottom: calc(var(--name) * 0.95 + 26px);
-	}
-	.cover-fin .intro {
-		margin-top: auto;
-		font-size: 24px;
-		line-height: 1.28;
-		text-wrap: balance;
-	}
-	.cover-tech {
-		padding-top: calc(var(--name) * 0.95 + 22px);
-		padding-bottom: 36px;
-		color: var(--glass-ink);
-		font-family: var(--sans);
-	}
-	@supports (-webkit-touch-callout: none) {
-		.cover-tech {
-			padding-bottom: 104px;
-		}
-	}
-	.cover-tech .intro {
-		position: relative;
-		font-size: 21px;
-		line-height: 1.3;
-		font-weight: 540;
-		letter-spacing: -0.015em;
-		text-wrap: pretty;
-	}
-	.cover-tech .pills {
-		margin-top: auto;
-	}
-	.cover-tech .pane-track {
-		top: 0;
-		left: 10px;
-		right: 10px;
-		bottom: 10px;
-	}
-	.cover-tech .pane {
-		border-top: 0;
-		border-radius: 0 0 28px 28px;
-	}
-
-	/* The name sits on the seam: the first name just above it on the paper,
-	   the surname just below it on the glass. */
-	.cover-name {
-		position: absolute;
-		left: 0;
-		right: 0;
-		top: 50%;
-		height: 0;
-		z-index: 2;
-	}
-	.cover-name .first,
-	.cover-name .last {
-		position: absolute;
-		left: var(--pad);
-	}
-	.cover-name .first {
-		bottom: 0.06em;
-	}
-	.cover-name .last {
-		top: 0.02em;
-	}
-
-	/* The sentences: a screen of their own, paper above, the field below,
-	   the glass block flush against the seam between them. */
 	.halves {
 		position: relative;
 		isolation: isolate;
-		background: var(--paper);
+		background: var(--field);
 		display: grid;
 		/* Never wider than the screen, whatever a row would take. */
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: auto auto 1fr;
+		grid-template-rows: auto 1fr auto;
 		min-height: 100vh;
 		min-height: 100svh;
-		padding-bottom: 40px;
 	}
+	.is-fit .halves {
+		height: 100vh;
+		height: 100dvh;
+		min-height: 0;
+	}
+	/* Where the page scrolls, iOS floats its toolbar over the page's end. */
 	@supports (-webkit-touch-callout: none) {
-		.halves {
-			padding-bottom: 96px;
+		html:not(.is-fit) .halves {
+			padding-bottom: 84px;
 		}
 	}
 	.halves > .side-top,
-	.halves > .name,
 	.intro-line {
 		display: none;
 	}
 	.ground-glass {
 		position: absolute;
 		inset: 0;
-		z-index: -1;
+		z-index: -2;
 	}
-	.deck .ground-glass {
-		top: max(var(--paper-h), var(--paper-fit, 0px));
+	.is-fit .ground-glass {
+		bottom: -160px;
 	}
-	/* The chart's peak stands under the sentence's block, which glows with
-	   it, its lower curves spreading round the steps. */
+	/* The chart rises from under the end of the sentence's block, its nearer
+	   curves running down past the links and under the toolbar. */
 	.ground-glass .field {
-		--heat-anchor: none;
-		--heat-y: 0.33;
-		--heat-zoom: 0.92;
+		--heat-anchor: ".slab-end";
+		--heat-y: 0.07;
+		--heat-zoom: 0.9;
 	}
-	.cover-tech .field {
-		--heat-y: 0.56;
-		--heat-zoom: 1.2;
-	}
-	/* iOS lifts the cover's links clear of its toolbar. */
-	@supports (-webkit-touch-callout: none) {
-		.cover-tech .field {
-			--heat-y: 0.5;
-		}
-	}
-	/* The seam along the top of the glass. */
-	.cover-tech::before,
-	.deck .ground-glass::before {
+	/* The paper: a sheet over the field that ends at the seam, wherever the
+	   sentence shown puts it. */
+	.deck .halves::before {
 		content: "";
 		position: absolute;
-		top: 0;
 		left: 0;
 		right: 0;
-		height: 1px;
-		z-index: 2;
-		background: #ffffffd9;
+		top: 0;
+		height: 100%;
+		z-index: -1;
+		background: var(--paper);
+		translate: 0 calc(var(--seam, 0px) - 100%);
 		box-shadow:
-			0 -1px 0 #0000000d,
+			inset 0 -1px 0 #0000000d,
+			0 1px 0 #ffffffd9,
 			0 0 14px #ffffffa6;
 	}
+	.deck .halves.is-set::before {
+		transition: translate 0.8s cubic-bezier(0.3, 1.3, 0.45, 1);
+	}
 
+	/* The steps, on the paper along the top. */
+	.steps {
+		grid-row: 1;
+		position: relative;
+		z-index: 3;
+		flex-wrap: nowrap;
+		gap: 6px;
+		padding: 14px var(--pad) 0;
+		color: var(--ink);
+	}
+	.ticks {
+		margin-right: auto;
+	}
+	.ticks li {
+		width: min(18px, 4.2vw);
+	}
+	.count {
+		display: none;
+	}
+	.step {
+		width: 36px;
+		height: 36px;
+	}
+
+	.stage {
+		grid-row: 2;
+		align-self: start;
+	}
+	.deck .slide {
+		align-self: start;
+	}
+	.stage:not(.deck *) .slide + .slide {
+		margin-top: 28px;
+	}
 	.fin-part {
 		display: flex;
 		flex-direction: column;
-		justify-content: flex-end;
-		padding: 30px var(--pad) 26px;
+		padding: 16px var(--pad) 12px;
 		background: var(--paper);
 	}
-	/* The tallest paper half sets the height where the screen's share is too
-	   small for it (scripts/deck.ts). */
+	/* At least as tall as the first name on its side. */
 	.deck .fin-part {
-		height: max(var(--paper-h), var(--paper-fit, 0px));
+		justify-content: flex-end;
+		min-height: calc(var(--first-em, 2.75) * var(--spine) + 22px);
+		padding-left: var(--text-x);
 		background: none;
 	}
+	/* Tracked closely enough for the longest label to keep to one line
+	   beside the name. */
 	.what {
-		margin-bottom: 12px;
-		font-size: min(12px, 3.1vw);
-		letter-spacing: min(0.1em, 0.32vw);
+		margin-bottom: 10px;
+		font-size: min(12px, 2.85vw);
+		letter-spacing: 0.045em;
 	}
 	.what .years {
 		margin-right: 0.7em;
 	}
 	/* Stacked, the halves keep line heights of their own. */
 	.l {
-		font-size: clamp(21px, 5.6vw, 26px);
+		font-size: calc(clamp(20px, 5.5vw, 26px) * var(--fit, 1));
 		line-height: 1.28;
 		text-wrap: pretty;
 	}
 	.r {
 		margin: 0 10px;
-		padding: 20px calc(var(--pad) - 10px) 24px;
+		padding: 16px calc(var(--pad) - 10px) 20px;
+	}
+	/* Tall enough for the surname on its side. */
+	.deck .r {
+		min-height: calc(var(--last-em, 5.4) * var(--spine) + 30px);
+		padding-left: calc(var(--text-x) - 10px);
 	}
 	.r,
 	.slab {
 		border-radius: 0 0 26px 26px;
 	}
 	.r .say {
-		font-size: clamp(19px, 5vw, 23px);
-		line-height: 1.3;
+		font-size: calc(clamp(18px, 4.9vw, 23px) * var(--fit, 1));
+		line-height: 1.32;
 	}
-	.stage:not(.deck *) .slide + .slide {
-		margin-top: 28px;
+	.r-links {
+		margin-top: 14px;
 	}
 
-	.steps {
-		gap: 4px;
-		padding: 22px var(--pad) 0;
-		color: var(--glass-ink);
+	/* The opening: the labels of the halves, the sentence broken round the
+	   name, and room at the seam for the name itself. */
+	.slide-intro .fin-part,
+	.deck .slide-intro .fin-part {
+		min-height: var(--intro-paper);
+		padding: 16px var(--pad) calc(var(--name) * 0.95 + 12px);
 	}
-	.ticks {
-		margin-right: 6px;
+	.slide-intro .r,
+	.deck .slide-intro .r {
+		min-height: 0;
+		padding: calc(var(--name) * 0.95 + 16px) calc(var(--pad) - 10px) 26px;
 	}
-	.ticks li {
-		width: min(18px, 4vw);
+	.slide-intro .what,
+	.tag {
+		display: flex;
+		justify-content: space-between;
+		gap: 16px;
 	}
+	.slide-intro .what {
+		font-size: min(13px, 3.4vw);
+		letter-spacing: 0.2em;
+	}
+	.tag {
+		margin-bottom: 12px;
+		font-size: min(12.5px, 3.3vw);
+	}
+	.slide-intro .l {
+		margin-top: auto;
+		font-size: clamp(24px, 7.2vw, 36px);
+		line-height: 1.2;
+		text-wrap: balance;
+	}
+	.slide-intro .say {
+		font-size: clamp(21px, 6.1vw, 30px);
+		line-height: 1.25;
+		font-weight: 540;
+	}
+
+	/* The name sits on the seam: the first name just above it on the paper,
+	   the surname just below it on the glass. While a sentence shows, each
+	   turns a quarter and shrinks, the first name ending at the seam and the
+	   surname starting there, reading down the left edge on one baseline.
+	   One number, --turn, carries the whole move from 0 to 1, so the size,
+	   the angle and the place stay in step: the surname swings down from
+	   where it starts, and the first name climbs the edge as its end slides
+	   in along the seam (scripts/deck.ts measures its length, --first-em). */
+	.name {
+		position: absolute;
+		left: var(--pad);
+		top: 0;
+		z-index: 2;
+		width: 0;
+		height: 0;
+		translate: 0 var(--seam, var(--intro-paper));
+		pointer-events: none;
+		--turn: 0;
+	}
+	.is-work .name {
+		--turn: 1;
+	}
+	.name .first,
+	.name .last {
+		position: absolute;
+		left: 0;
+		font-size: calc(var(--name) + (var(--spine) - var(--name)) * var(--turn));
+		rotate: calc(var(--turn) * 90deg);
+	}
+	.name .first {
+		bottom: 0.06em;
+		transform-origin: 0 100%;
+		translate: calc(var(--turn) * -0.16em) calc(var(--first-em, 2.75) * -1em * sin(calc(var(--turn) * 90deg)) - var(--turn) * 8px);
+	}
+	.name .last {
+		top: 0.02em;
+		transform-origin: 0 0;
+		translate: calc(var(--turn) * 0.95em) calc(var(--turn) * 10px);
+	}
+	/* The seam's moves wait a moment, for the lines leaving to clear. */
+	.deck .halves.is-set::before,
+	.deck .is-set .slab {
+		transition-delay: 0.08s;
+	}
+	.deck .is-set .name {
+		transition:
+			translate 0.8s cubic-bezier(0.3, 1.3, 0.45, 1) 0.08s,
+			--turn 0.75s cubic-bezier(0.5, 0, 0.15, 1) 0.08s;
+	}
+
+	/* The links, on the field along the bottom. */
 	.tech-links {
+		grid-row: 3;
 		align-self: end;
-		padding: 22px var(--pad) 0;
+		gap: 6px;
+		padding: 14px var(--pad) 12px;
+	}
+	.tech-links .pill {
+		padding: 9px min(17px, 4.1vw);
+		font-size: min(14.5px, 3.8vw);
 	}
 }
 
@@ -1073,12 +1152,16 @@ button {
 		top: 50%;
 		height: 0;
 		display: block;
+		/* Not the home page's name, which follows its seam. */
+		translate: none;
 	}
 	.missing-name .first,
 	.missing-name .last {
 		position: absolute;
 		left: 24px;
 		padding: 0;
+		/* On a low screen, small enough to clear the sentence under them. */
+		font-size: min(var(--name), 17svh);
 	}
 	.missing-name .first {
 		bottom: 0.06em;
@@ -1088,7 +1171,27 @@ button {
 	}
 }
 
-/* Bars that set Safari's bands on a phone (scripts/page.ts). */
+/* On a phone the 404 is one screen that does not scroll, its field running on
+   below the window, where Safari's toolbar floats over it. A screen too low
+   for it scrolls. */
+@media (max-width: 959.98px) and (min-height: 440px) {
+	html.still {
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
+	.still .missing {
+		height: 100vh;
+		height: 100dvh;
+		min-height: 0;
+	}
+	.still .missing-tech .field {
+		bottom: -160px;
+		--heat-y: 0.32;
+	}
+}
+
+/* Bars that set Safari's bands on a phone, where the page scrolls
+   (scripts/page.ts). */
 .bar {
 	position: fixed;
 	left: 0;
@@ -1114,5 +1217,10 @@ button {
 		transition: none !important;
 		translate: none !important;
 		filter: none !important;
+	}
+	/* The paper and the name are placed by their own moves, so those stay. */
+	.deck .halves::before,
+	.deck .name {
+		transition: none !important;
 	}
 }
