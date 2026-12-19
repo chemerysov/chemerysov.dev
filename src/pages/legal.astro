@@ -12,10 +12,14 @@ const mail = `mailto:${person.email}`;
 
 <Base title={`Legal notice · ${person.name}`} description="Who runs chemerysov.dev, where it is hosted and what it records." noindex>
 	<main class="page">
-		<div class="halves fine">
+		<div class="halves fine" data-chart="7">
 			<div class="ground-glass"><Field pane={false} /></div>
 			<p class="side-top fin-top"><span>Finance</span><span>{person.town}, UK</span></p>
 			<p class="side-top tech-top"><span>chemerysov.dev</span><span>Technology</span></p>
+			<figure class="plate" aria-hidden="true">
+				<div class="field plate-field"><canvas class="heat"></canvas></div>
+				<figcaption class="plate-names"><span class="is-current">Limited liability</span></figcaption>
+			</figure>
 			<div class="fine-fin">
 				<section>
 					<h2 class="fine-head">Responsible</h2>
@@ -52,7 +56,10 @@ const mail = `mailto:${person.email}`;
 					</p>
 				</section>
 			</div>
-			<nav class="pills tech-links" aria-label="Home"><a class="pill pill-dark liquid" href="/">{person.name}</a></nav>
+			<nav class="pills tech-links" aria-label="Home"><a class="pill pill-dark liquid" href="/"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M8 5H2M4.5 2.5 2 5l2.5 2.5" /></svg>Back</a></nav>
 		</div>
 	</main>
+	<script>
+		import "../scripts/plate";
+	</script>
 </Base>

@@ -1,38 +1,61 @@
-// The paper's print of the chart (scripts/heat.ts draws it): placed in the
+// The paper's print of the chart (scripts/heat.ts draws it): loose in the
 // empty corner of the paper half, from under the label at its top down to
-// the sentences' own labels, clear of the name and of the sentence under the
-// name, and captioned with what the shape shown is called. Side by side only, and only where the corner has room.
+// the sentences' own labels and from the page's edge to the name, its middle
+// level with the middle of the name. What the shape shown is called stands
+// as a small note under it, on the baseline of the sentence under the name.
+// The legal notice has one too, down to its first heading, whose baseline
+// the note shares. Side by side only, and only where the corner has room.
 
 const plate = document.querySelector<HTMLElement>(".plate");
 const halves = plate?.closest<HTMLElement>(".halves");
 const label = halves?.querySelector<HTMLElement>(".fin-top");
 const first = halves?.querySelector<HTMLElement>(".name .first");
-const intro = halves?.querySelector<HTMLElement>(".intro-fin");
-const what = halves?.querySelector<HTMLElement>(".slide:not(.slide-intro) .what");
+const intro = halves?.querySelector<HTMLElement>(".intro-fin, .fine-head");
+const what = halves?.querySelector<HTMLElement>(".slide:not(.slide-intro) .what") ?? intro;
+const note = plate?.querySelector<HTMLElement>(".plate-names");
 
-if (plate && halves && label && first && intro && what) {
+if (plate && halves && label && first && intro && what && note) {
 	const wide = matchMedia("(min-width: 960px)");
-	// Clear space kept to the name, and the smallest and the widest it is shown.
-	const GAP = 34;
+	// Clear space kept to the name, and the smallest it is shown.
+	const GAP = 26;
 	const LEAST = [200, 150];
-	const WIDEST = 1.7;
 	// The box of an element's text, not of the column it is set in.
 	const inked = (el: Element) => {
 		const range = document.createRange();
 		range.selectNodeContents(el);
 		return range.getBoundingClientRect();
 	};
+	// Where an element's text sits: an empty inline block stands on the baseline.
+	const baseline = (el: Element) => {
+		const probe = document.createElement("span");
+		probe.style.display = "inline-block";
+		el.append(probe);
+		const y = probe.getBoundingClientRect().bottom;
+		probe.remove();
+		return y;
+	};
+	let noteY = 0;
 	const place = () => {
 		if (!wide.matches) return;
 		const frame = halves.getBoundingClientRect();
-		const left = parseFloat(getComputedStyle(label).paddingLeft);
-		const top = label.getBoundingClientRect().bottom - frame.top + 16;
-		const height = what.getBoundingClientRect().top - frame.top - top - 20;
-		const width = Math.min(Math.min(inked(first).left, inked(intro).left) - frame.left - left - GAP, height * WIDEST);
-		plate.style.setProperty("--plate-x", `${left}px`);
+		const margin = parseFloat(getComputedStyle(label).paddingLeft);
+		const name = inked(first);
+		const left = margin * 0.4;
+		const top = label.getBoundingClientRect().bottom - frame.top + 6;
+		const height = what.getBoundingClientRect().top - frame.top - top - 14;
+		const width = Math.min(name.left, inked(intro).left) - frame.left - left - GAP;
+		// The middle of the name's small letters, about 0.56 of the way down its
+		// line; the chart's own middle stands a little above its foot.
+		const middle = name.top + name.height * 0.56 - frame.top;
+		plate.style.setProperty("--plate-x", `${Math.round(left)}px`);
 		plate.style.setProperty("--plate-y", `${Math.round(top)}px`);
 		plate.style.setProperty("--plate-w", `${Math.round(width)}px`);
 		plate.style.setProperty("--plate-h", `${Math.round(height)}px`);
+		plate.style.setProperty("--plate-at", ((middle - top) / height - 0.03).toFixed(4));
+		plate.style.setProperty("--plate-note-x", `${Math.round(margin - left)}px`);
+		const current = note.querySelector(".is-current") ?? note;
+		noteY = Math.round(noteY + baseline(intro) - baseline(current));
+		plate.style.setProperty("--plate-note-y", `${noteY}px`);
 		plate.classList.toggle("is-placed", width >= LEAST[0] && height >= LEAST[1]);
 	};
 	// The name and the sentence under it change size with the window.

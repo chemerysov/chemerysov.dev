@@ -410,36 +410,37 @@ button {
 		var(--field);
 }
 
-/* The paper's print of the chart: the same curves in ink, in the empty
-   corner of the paper half, with the name of the shape under a rule.
-   scripts/plate.ts places it; side by side only. */
+/* The paper's print of the chart: the same curves in ink, loose in the
+   empty corner of the paper half and level with the name, and the name of
+   the shape as a small note on the line of the sentence under the name.
+   scripts/plate.ts places both; side by side only. */
 .plate {
 	display: none;
 }
 .plate-field {
-	position: relative;
-	inset: auto;
-	flex: 1;
-	min-height: 0;
+	position: absolute;
+	inset: 0;
 	background: none;
 	--heat-anchor: none;
-	--heat-y: 0.57;
-	--heat-zoom: 1.5;
-	/* As the chart turns, its ends fade at the print's edges, not cut. */
-	-webkit-mask-image: linear-gradient(90deg, #0000, #000 10%, #000 90%, #0000), linear-gradient(#000 86%, #0000);
+	--heat-y: var(--plate-at, 0.5);
+	--heat-zoom: 1.34;
+	/* It fades into the paper on every side, with no edge. */
+	-webkit-mask-image: linear-gradient(90deg, #0000, #000 16%, #000 86%, #0000), linear-gradient(#0000, #000 12%, #000 80%, #0000);
 	-webkit-mask-composite: source-in;
-	mask-image: linear-gradient(90deg, #0000, #000 10%, #000 90%, #0000), linear-gradient(#000 86%, #0000);
+	mask-image: linear-gradient(90deg, #0000, #000 16%, #000 86%, #0000), linear-gradient(#0000, #000 12%, #000 80%, #0000);
 	mask-composite: intersect;
 }
 .plate-names {
+	position: absolute;
+	left: var(--plate-note-x, 0);
+	top: var(--plate-note-y, 0);
 	display: grid;
-	padding-top: 9px;
-	border-top: 1px solid var(--ink-faint);
-	font-size: 12.5px;
+	font-size: 9.5px;
 	font-weight: 500;
 	line-height: 1.3;
-	letter-spacing: 0.2em;
+	letter-spacing: 0.24em;
 	text-transform: uppercase;
+	white-space: nowrap;
 	color: var(--ink-soft);
 }
 .plate-names span {
@@ -448,7 +449,7 @@ button {
 	transition: opacity 0.3s ease;
 }
 .plate-names .is-current {
-	opacity: 1;
+	opacity: 0.6;
 	transition: opacity 0.6s ease 0.3s;
 }
 
@@ -523,9 +524,10 @@ button {
 	/* Where its line lies. */
 	--tick-y: 14px;
 }
-/* A sentence's name: read out on a phone, where only the ticks show, and
-   written under its tick on a computer. */
-.tick-name {
+/* A sentence's name and the kind of work it was: read out on a phone, where
+   only the ticks show, and written under its tick on a computer. */
+.tick-name,
+.tick-kind {
 	position: absolute;
 	width: 1px;
 	height: 1px;
@@ -611,6 +613,9 @@ button {
 	}
 	.tick:hover .tick-name {
 		opacity: 1;
+	}
+	.tick:hover .tick-kind {
+		opacity: 0.8;
 	}
 }
 
@@ -915,8 +920,7 @@ html.is-fit {
 		width: var(--plate-w);
 		height: var(--plate-h);
 		margin: 0;
-		display: flex;
-		flex-direction: column;
+		display: block;
 		pointer-events: none;
 		-webkit-user-select: none;
 		user-select: none;
@@ -931,7 +935,8 @@ html.is-fit {
 		opacity: 1;
 		transition: opacity 1s ease;
 	}
-	/* The sentences by name, each under its tick, and the arrows below them. */
+	/* The sentences by name, each under its tick with the kind of work it
+	   was in small italics, and the arrows below them. */
 	.steps {
 		grid-column: 1;
 		flex-flow: column;
@@ -941,9 +946,9 @@ html.is-fit {
 	}
 	.ticks {
 		flex: 0 1 auto;
-		flex-wrap: wrap;
 		justify-content: flex-end;
-		gap: 2px clamp(12px, 1.25vw, 18px);
+		align-items: flex-start;
+		gap: clamp(11px, 1.15vw, 18px);
 		margin-right: 0;
 	}
 	.ticks li {
@@ -952,6 +957,7 @@ html.is-fit {
 	.tick {
 		height: auto;
 		padding: 10px 0 3px;
+		text-align: left;
 		font-family: var(--serif);
 		font-size: clamp(14px, 1.08vw, 15.5px);
 		font-weight: 500;
@@ -962,7 +968,9 @@ html.is-fit {
 		left: 0;
 		right: 0;
 	}
-	.tick-name {
+	.tick-name,
+	.tick-kind {
+		display: block;
 		position: static;
 		width: auto;
 		height: auto;
@@ -971,8 +979,22 @@ html.is-fit {
 		opacity: 0.55;
 		transition: opacity 0.3s;
 	}
+	.tick-kind {
+		margin-top: 2px;
+		font-size: clamp(10.5px, 0.8vw, 11.5px);
+		font-style: italic;
+		font-weight: 400;
+		line-height: 1.22;
+		letter-spacing: 0.01em;
+	}
+	.tick-kind span {
+		display: block;
+	}
 	.tick[aria-current="true"] .tick-name {
 		opacity: 1;
+	}
+	.tick[aria-current="true"] .tick-kind {
+		opacity: 0.8;
 	}
 	.count {
 		font-family: var(--serif);
@@ -1403,10 +1425,145 @@ html.is-fit {
 	}
 }
 
-/* Between the pages, where the browser can, one fades into the other. */
+/* Between the pages, where the browser can: the page leaving dims and the
+   one arriving is drawn over it one half against the other, the paper from
+   the top down and the glass from the bottom up on the way to the legal
+   notice and the other way round on the way back. Each half of the name
+   rolls the way its half is drawn, the old word out and the new one in. On
+   a phone the page arriving is drawn down over the one leaving, or up. */
 @media (prefers-reduced-motion: no-preference) {
 	@view-transition {
 		navigation: auto;
+	}
+	::view-transition-old(root),
+	::view-transition-new(root),
+	::view-transition-group(name-first),
+	::view-transition-group(name-last),
+	::view-transition-old(name-first),
+	::view-transition-new(name-first),
+	::view-transition-old(name-last),
+	::view-transition-new(name-last) {
+		animation-duration: 1.05s;
+		animation-timing-function: cubic-bezier(0.72, 0, 0.16, 1);
+		animation-fill-mode: both;
+		mix-blend-mode: normal;
+	}
+	::view-transition-old(root) {
+		animation-name: dim;
+	}
+	::view-transition-new(root) {
+		animation-name: draw-up;
+	}
+	html:has(.fine)::view-transition-new(root) {
+		animation-name: draw-down;
+	}
+	@media (min-width: 960px) {
+		::view-transition-new(root) {
+			animation-name: shear-back;
+		}
+		html:has(.fine)::view-transition-new(root) {
+			animation-name: shear;
+		}
+		.name .first {
+			view-transition-name: name-first;
+		}
+		.name .last {
+			view-transition-name: name-last;
+		}
+		/* A word is cut at the top and the foot of its line as it rolls, and
+		   keeps its shape and its end at the seam as its box changes. */
+		::view-transition-group(name-first),
+		::view-transition-group(name-last) {
+			overflow-x: visible;
+			overflow-y: clip;
+		}
+		::view-transition-old(name-first),
+		::view-transition-new(name-first),
+		::view-transition-old(name-last),
+		::view-transition-new(name-last) {
+			inline-size: auto;
+			block-size: 100%;
+		}
+		::view-transition-old(name-first),
+		::view-transition-new(name-first) {
+			left: auto;
+			right: 0;
+		}
+		::view-transition-old(name-first),
+		html:has(.fine)::view-transition-old(name-last) {
+			animation-name: roll-out-up;
+		}
+		::view-transition-new(name-first),
+		html:has(.fine)::view-transition-new(name-last) {
+			animation-name: roll-in-up;
+		}
+		::view-transition-old(name-last),
+		html:has(.fine)::view-transition-old(name-first) {
+			animation-name: roll-out-down;
+		}
+		::view-transition-new(name-last),
+		html:has(.fine)::view-transition-new(name-first) {
+			animation-name: roll-in-down;
+		}
+	}
+}
+@keyframes dim {
+	to {
+		filter: brightness(0.86);
+	}
+}
+@keyframes draw-down {
+	from {
+		clip-path: inset(0 0 100% 0);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+@keyframes draw-up {
+	from {
+		clip-path: inset(100% 0 0 0);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+/* One outline round both halves: the left one grows down from the top while
+   the right one grows up from the bottom. */
+@keyframes shear {
+	from {
+		clip-path: polygon(0 0, 50% 0, 50% 100%, 100% 100%, 100% 100%, 50% 100%, 50% 0, 0 0);
+	}
+	to {
+		clip-path: polygon(0 0, 50% 0, 50% 0, 100% 0, 100% 100%, 50% 100%, 50% 100%, 0 100%);
+	}
+}
+@keyframes shear-back {
+	from {
+		clip-path: polygon(0 100%, 50% 100%, 50% 0, 100% 0, 100% 0, 50% 0, 50% 100%, 0 100%);
+	}
+	to {
+		clip-path: polygon(0 100%, 50% 100%, 50% 100%, 100% 100%, 100% 0, 50% 0, 50% 0, 0 0);
+	}
+}
+@keyframes roll-out-up {
+	to {
+		translate: 0 -105%;
+	}
+}
+@keyframes roll-in-up {
+	from {
+		translate: 0 105%;
+	}
+}
+@keyframes roll-out-down {
+	to {
+		translate: 0 105%;
+	}
+}
+@keyframes roll-in-down {
+	from {
+		translate: 0 -105%;
 	}
 }
 

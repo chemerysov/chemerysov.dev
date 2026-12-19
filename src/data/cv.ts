@@ -11,7 +11,8 @@
 export const person = {
 	name: "Andrii Chemerysov",
 	first: "Andrii",
-	town: "Lytham St Annes",
+	// The county, as the top of the paper and the legal notice give it.
+	town: "Lancashire",
 	email: "achemerysov@gmail.com",
 	linkedin: "https://www.linkedin.com/in/achemerysov",
 	// A copy of ~/local/jobs/andrii-chemerysov-cv.pdf in public/.
@@ -21,8 +22,10 @@ export const person = {
 export interface Line {
 	years: string;
 	what: string;
-	// Its name among the steps, as short as it can be.
+	// Its name among the steps, as short as it can be, and under it, in two
+	// short lines, the kind of work it was.
 	short: string;
+	kind: [string, string?];
 	// The shape the chart takes for it, by its place in scripts/heat.ts, and
 	// what the paper's print of the chart calls that shape.
 	shape: number;
@@ -46,6 +49,7 @@ export const lines: Line[] = [
 		years: "2026",
 		what: "Rightmove PLC Equity Valuation",
 		short: "Valuation",
+		kind: ["equity", "research"],
 		shape: 0,
 		figure: "Distribution of value",
 		fin: "To value Rightmove PLC I drew on more than 800 annual reports, filings and court papers, tied the forecast to the housing market and the wider economy, and put a value on a £1.6bn competition lawsuit against the company and on the chance of a takeover bid,",
@@ -56,8 +60,9 @@ export const lines: Line[] = [
 		years: "2020–2025",
 		what: "The Wharton School",
 		short: "Wharton",
+		kind: ["education", "in finance"],
 		shape: 2,
-		figure: "Fan chart",
+		figure: "Random walk",
 		fin: "At Wharton I graduated cum laude in economics with a concentration in finance, and a class in investment management let me see markets as a very large fund does, with far more capital than projects worth funding;",
 		tech: "alongside finance I took mathematics and computer science, and a course in stochastic processes taught me how far abstract mathematics reaches into questions that matter in finance, and to value mathematics for its own sake.",
 	},
@@ -65,6 +70,7 @@ export const lines: Line[] = [
 		years: "2024",
 		what: "AVentures Capital",
 		short: "AVentures",
+		kind: ["venture capital", "and M&A"],
 		shape: 1,
 		figure: "J-curve",
 		fin: "At AVentures Capital I researched and co-\u2060wrote the fund’s Dealbook of Ukraine 2024 on investment and M&A in Ukrainian tech, and helped look for buyers of a stake in a health-\u2060tech company it had backed,",
@@ -80,8 +86,9 @@ export const lines: Line[] = [
 		years: "2026",
 		what: "Cekani Design, New York",
 		short: "Cekani",
+		kind: ["design studio", "website"],
 		shape: 3,
-		figure: "Two scenarios",
+		figure: "Indifference curves",
 		fin: "For Cekani Design I set out to understand the studio’s design vision in depth, how it approaches every render, plan and interior and what it brings to each, so that everything I proposed would show that work in keeping with its broader aesthetic,",
 		tech: "then over many rounds designed and built its website in TypeScript and WebGL to do justice to work I admired, learning from the gallery that a visitor in a hurry matters as much as the art, and making its zoom fluent enough to serve both.",
 		links: [{ href: "https://cekanidesign.com", label: "cekanidesign.com" }],
@@ -90,8 +97,9 @@ export const lines: Line[] = [
 		years: "2026",
 		what: "Client work",
 		short: "Clients",
-		shape: 4,
-		figure: "Volatility smile",
+		kind: ["websites and", "compliance"],
+		shape: 5,
+		figure: "Efficient frontier",
 		fin: "For a New York construction company and a Pennsylvania admissions advisory I learned the laws each site had to follow, from construction advertising to minors’ data, and helped each owner stay ahead of them,",
 		tech: "then built both sites, trying to outdo the examples I was shown, and found that keeping video sharp while it loads fast takes far more work than I had expected, testing AV1 against H.264 for one and streaming each clip at three levels of quality for the other.",
 		links: [
@@ -103,8 +111,9 @@ export const lines: Line[] = [
 		years: "2020",
 		what: "OpenVPN, Kyiv",
 		short: "OpenVPN",
-		shape: 5,
-		figure: "Efficient frontier",
+		kind: ["business", "analysis"],
+		shape: 4,
+		figure: "Retention curves",
 		fin: "As a business analyst intern at OpenVPN I analyzed live user data in SQL across several datasets, on a scale I found daunting, and presented it in Tableau so the company could understand its users better,",
 		tech: "and wrote more than sixty guides, with tutorial videos, for the businesses using its cloud VPN, and documented its operations portal in Confluence, learning enough networking to attempt to see the enterprise VPN through the eyes of the person setting it up.",
 	},
@@ -112,8 +121,9 @@ export const lines: Line[] = [
 		years: "2019–2020",
 		what: "Start-\u2060ups, Kyiv",
 		short: "Start-\u2060ups",
+		kind: ["co-\u2060founder"],
 		shape: 6,
-		figure: "Yield curves",
+		figure: "Runway",
 		fin: "I co-\u2060founded two start-\u2060ups, TouchGuide and Gradder, learned as our main presenter to prepare every detail, then put the notes aside and speak to the person across the table about the problem we were solving, and won grants from UNICEF and the Diamond\u00a0Challenge,",
 		tech: "building a navigation device for blind people and software for running schools, with which we completed Y Combinator’s Online Startup School; interviews in the places where blind people meet showed me our device was not what they needed most.",
 	},

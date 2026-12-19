@@ -2,9 +2,10 @@
 // behind another, each a thin sheet of colour that is clear at its foot and
 // hot at its crest, cool lavender low down through violet and coral to amber
 // at the peaks. Together they make one shape from finance, and each sentence
-// of the page has its own: the spread of a valuation, a fund's J-curve, a
-// price's distribution widening with time, two scenarios, a volatility smile,
-// the efficient frontier and a term structure. No axes and no labels.
+// of the page has its own (data/cv.ts says which): what a share may be worth,
+// a fund's J-curve, a random walk widening with time, indifference curves,
+// cohorts' retention, the efficient frontier and a start-up's runway; the legal
+// notice has limited liability. No axes and no labels.
 //
 // It answers the person reading. At rest it sways slowly and breathes. The
 // pointer turns it a little and lifts the curves under it, wherever on the
@@ -27,11 +28,12 @@
 // On the paper the same chart is printed a second time (a field with the
 // class plate-field): the same curves at the same moment, in ink. Every other
 // curve is drawn, as a hairline with hatching under it where it stands high,
-// and each hides the curves behind it, as a sheet of paper would. No glow.
+// and each hides the curves behind it, as a sheet of paper would. No glow,
+// and less of the camera's turn, so the print sits level.
 
 import { spring } from "./spring";
 
-const SHAPES = 7;
+const SHAPES = 8;
 // Curves in the stack, and the pieces each is drawn in.
 const SLICES = 64;
 const PIECES = 150;
@@ -50,6 +52,8 @@ const LEAN = 0.12;
 // cross half the stack's width.
 const INK_EVERY = 3;
 const HATCH = 26;
+// How much of the camera's turn the paper's print keeps, to sit level.
+const LEVEL = 0.4;
 // The most points a field is drawn at below the width of a computer's layout.
 const PIXELS = 1.6e6;
 // Where the camera stands for each sentence: turn, rise and distance.
@@ -61,6 +65,7 @@ const POSES: [number, number, number][] = [
 	[-0.44, 0.36, 1],
 	[0.3, 0.46, 1.02],
 	[-0.14, 0.42, 0.97],
+	[0.34, 0.42, 1],
 ];
 
 const sliceVertex = `#version 300 es
@@ -81,60 +86,88 @@ float g(float x, float m, float s) {
 	float d = (x - m) / s;
 	return exp(-0.5 * d * d);
 }
-// What a company may be worth: a lognormal, with a long tail of high values.
+// What a share may be worth: the business on its own, a lognormal with a
+// long tail of high values, a shoulder low down for a lawsuit lost and a
+// narrow peak higher up for a takeover bid.
 float value(float x, float z) {
 	float a = max((x + 0.86) * 1.6, 0.001);
 	float l = log(a) - 0.1;
-	return 0.98 * exp(-3.0 * l * l) / a * g(z, 0.0, 0.5);
+	float alone = 0.98 * exp(-3.0 * l * l) / a * g(z, 0.0, 0.5);
+	float suit = 0.2 * g(x, -0.66, 0.07) * g(z, -0.18, 0.34);
+	float bid = 0.46 * g(x, 0.44, 0.06) * g(z, 0.16, 0.26);
+	return alone + suit + bid;
 }
 // A venture fund's value over its life, vintage after vintage: down first,
 // then up.
 float jcurve(float x, float z) {
-	float t = x * 0.5 + 0.5;
+	float t = (x + 0.8) / 1.5;
 	float lag = 0.1 * z;
-	float dip = 0.15 * g(t, 0.25 + lag, 0.12);
-	float rise = 0.62 * pow(smoothstep(0.2 + lag, 1.08, t), 1.8);
+	float dip = 0.17 * g(t, 0.25 + lag, 0.12);
+	float rise = 0.7 * pow(smoothstep(0.2 + lag, 1.08, t), 1.8);
 	return (0.22 - dip + rise) * (0.5 + 0.5 * g(z, 0.0, 0.62));
 }
-// A price's distribution, certain today and wider with every step ahead.
+// A random walk: where a price may be, certain today and wider with every
+// step ahead.
 float fan(float x, float z) {
 	float u = z * 0.5 + 0.5;
 	float s = 0.13 + 0.38 * u * u;
 	return 0.94 * pow(0.13 / s, 0.8) * g(x, -0.22 + 0.3 * u, s);
 }
-// Two scenarios, one likelier than the other.
-float scenarios(float x, float z) {
-	return 0.95 * g(x, 0.3, 0.2) * g(z, -0.15, 0.42) + 0.6 * g(x, -0.36, 0.25) * g(z, 0.25, 0.45);
+// Indifference curves: three ridges, each along the mixes of two goods
+// liked equally, the better liked standing higher.
+float prefer(float x, float z) {
+	float p = x * 0.5 + 0.56;
+	float q = 0.56 - z * 0.5;
+	float r = p * q;
+	float n = length(vec2(p, q)) + 0.06;
+	float h = 0.26 * g((r - 0.07) / n, 0.0, 0.05) + 0.46 * g((r - 0.2) / n, 0.0, 0.055) + 0.78 * g((r - 0.4) / n, 0.0, 0.06);
+	return h * (1.0 - smoothstep(0.82, 1.0, abs(z)));
 }
-// A volatility smile, steepest for the options closest to expiry.
-float smile(float x, float z) {
+// Retention, cohort after cohort: the share of each month's new users still
+// there, falling fast and then holding, with less to show for the newest.
+float retention(float x, float z) {
+	float t = (x + 0.36) / 1.12;
 	float u = z * 0.5 + 0.5;
-	float k = x - 0.1;
-	return (0.06 + (0.86 - 0.52 * u) * k * k - 0.05 * (1.0 - u) * x) * (1.0 - 0.25 * u);
+	float seen = 1.05 - 0.62 * u;
+	float kept = 0.12 + 0.08 * u + (0.8 - 0.08 * u) * exp(-5.5 * max(t, 0.0));
+	return kept * smoothstep(-0.05, 0.0, t) * (1.0 - smoothstep(seen - 0.04, seen, t)) * (0.6 + 0.4 * g(z, 0.0, 0.6));
 }
 // The efficient frontier: a ridge along the best return for each risk,
-// highest at the portfolio most worth holding.
+// highest at the portfolio most worth holding, and a lower one inside it,
+// the best that a worse set of choices allows.
 float frontier(float x, float z) {
-	float d = x - (0.8 * (z + 0.05) * (z + 0.05) - 0.42);
-	return g(d, 0.0, 0.15) * exp(-pow(z / 0.82, 4.0)) * (0.45 + 0.5 * g(z, 0.3, 0.22));
+	float curve = 0.8 * (z + 0.05) * (z + 0.05);
+	float best = g(x - curve + 0.42, 0.0, 0.15) * exp(-pow(z / 0.82, 4.0)) * (0.45 + 0.5 * g(z, 0.3, 0.22));
+	float worse = 0.3 * g(x - 1.3 * curve - 0.1, 0.0, 0.12) * exp(-pow(z / 0.6, 4.0));
+	return best + worse;
 }
-// Yield curves, date after date: steep, flat and, for a while, inverted,
-// with the short end standing above the rest.
-float term(float x, float z) {
-	float t = x * 0.5 + 0.5;
-	float level = 0.12 + 0.07 * sin(2.3 * z + 0.6);
-	float slope = 0.2 * cos(1.9 * z - 0.5);
-	return level + slope * (0.4 - exp(-3.2 * t)) + 0.5 * g(t, 0.3, 0.11) * g(z, -0.25, 0.3);
+// A start-up's runway: cash burnt month by month and lifted twice by a
+// grant, the faster burn in front.
+float runway(float x, float z) {
+	float t = (x + 0.78) / 1.5;
+	float lag = 0.07 * z;
+	float cash = 0.34 - (0.62 + 0.12 * z) * t + 0.3 * smoothstep(0.3 + lag, 0.345 + lag, t) + 0.36 * smoothstep(0.62 + lag, 0.665 + lag, t);
+	return max(cash, 0.0) * smoothstep(-0.04, 0.0, t) * (0.55 + 0.45 * g(z, 0.0, 0.6));
+}
+// Limited liability, for the legal notice: what a share is worth against
+// what the company is, nothing below its debts and all of the rest above
+// them, smooth while there is time left and a plain kink at the end.
+float liability(float x, float z) {
+	float s = x + 0.38;
+	float left = 0.5 - z * 0.5;
+	float w = 0.02 + 0.55 * left;
+	return 0.33 * (s + sqrt(s * s + w * w)) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 }
 float height(float x, float z) {
 	float h = 0.0;
 	if (uW[0] != 0.0) h += uW[0] * value(x, z);
 	if (uW[1] != 0.0) h += uW[1] * jcurve(x, z);
 	if (uW[2] != 0.0) h += uW[2] * fan(x, z);
-	if (uW[3] != 0.0) h += uW[3] * scenarios(x, z);
-	if (uW[4] != 0.0) h += uW[4] * smile(x, z);
+	if (uW[3] != 0.0) h += uW[3] * prefer(x, z);
+	if (uW[4] != 0.0) h += uW[4] * retention(x, z);
 	if (uW[5] != 0.0) h += uW[5] * frontier(x, z);
-	if (uW[6] != 0.0) h += uW[6] * term(x, z);
+	if (uW[6] != 0.0) h += uW[6] * runway(x, z);
+	if (uW[7] != 0.0) h += uW[7] * liability(x, z);
 	h = max(h, 0.0);
 	// It breathes, so nothing stands quite still.
 	h *= 1.0 + 0.045 * sin(0.45 * uT + 2.4 * z);
@@ -309,8 +342,9 @@ const now = () => (performance.now() - start) / 1000;
 
 // What the person is doing, shared by every field on the page.
 const page = {
-	// The sentence shown, the way the last step went and when it was taken.
-	slide: 0,
+	// The shape shown, the way the last step went and when it was taken. A
+	// page without sentences names its own shape (data-chart).
+	slide: Number(document.querySelector<HTMLElement>("[data-chart]")?.dataset.chart ?? 0),
 	by: 1,
 	stepped: -Infinity,
 	steps: 0,
@@ -603,7 +637,7 @@ const heat = (field: HTMLElement) => {
 		const aspect = canvas.width / canvas.height;
 		const lens = perspective(aspect, at);
 		const distance = ((VIEW / (2 * Math.tan(FOV / 2) * Math.max(aspect, 0.55))) * camera.reach) * zoom;
-		const turn = clamp(camera.turn + touch.turn, -0.85, 0.85);
+		const turn = clamp((camera.turn + touch.turn) * (inked ? LEVEL : 1), -0.85, 0.85);
 		const rise = clamp(camera.rise + touch.rise, 0.2, 0.75);
 		const middle: Vec3 = [0, 0.3 * LIFT, 0];
 		const eye: Vec3 = [Math.sin(turn) * Math.cos(rise) * distance, middle[1] + Math.sin(rise) * distance, Math.cos(turn) * Math.cos(rise) * distance];
