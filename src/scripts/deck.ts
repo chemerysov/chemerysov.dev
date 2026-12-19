@@ -83,8 +83,9 @@ if (stage && steps && halves) {
 	};
 
 	// Each word of a sentence stands on its own, so a line can move as one.
+	// Words joined by a no-break space stay one.
 	for (const part of stage.querySelectorAll<HTMLElement>(".l, .say")) {
-		const words = (part.textContent ?? "").trim().split(/\s+/);
+		const words = (part.textContent ?? "").trim().split(/[^\S\u00a0]+/);
 		part.textContent = "";
 		words.forEach((text, i) => {
 			const word = document.createElement("span");

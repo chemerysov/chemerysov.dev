@@ -5,7 +5,8 @@
 // CV in ~/local/jobs/, its LinkedIn text, the project's own repository or
 // Andrii's notes on the text; nothing here goes beyond them. A word joiner after
 // a hyphen (co-founded, co-wrote, start-up, health-tech) keeps the word from
-// breaking across two lines.
+// breaking across two lines, and a no-break space keeps "Challenge" from ending
+// the last sentence alone on its line.
 
 export const person = {
 	name: "Andrii Chemerysov",
@@ -85,7 +86,7 @@ export const lines: Line[] = [
 	{
 		years: "2019–2020",
 		what: "Start-\u2060ups, Kyiv",
-		fin: "I co-\u2060founded two start-\u2060ups, TouchGuide and Gradder, learned as our main presenter to prepare every detail, then put the notes aside and speak to the person across the table about the problem we were solving, and won grants for them from UNICEF and the Diamond Challenge,",
+		fin: "I co-\u2060founded two start-\u2060ups, TouchGuide and Gradder, learned as our main presenter to prepare every detail, then put the notes aside and speak to the person across the table about the problem we were solving, and won grants from UNICEF and the Diamond\u00a0Challenge,",
 		tech: "building a navigation device for blind people and software for running schools, with which we completed Y Combinator’s Online Startup School; interviews in the places where blind people meet showed me our device was not what they needed most.",
 	},
 ];
