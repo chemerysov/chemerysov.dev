@@ -148,9 +148,10 @@ button {
    sits level with its line in the glass. */
 
 :root {
-	--say: clamp(25px, min(2.4vw, 3.9vh), 38px);
+	/* scripts/deck.ts turns --fit down from 1 until the page is one screen. */
+	--say: calc(clamp(25px, min(2.4vw, 3.9vh), 38px) * var(--fit, 1));
 	--say-line: round(var(--say) * 1.3, 1px);
-	--intro: clamp(22px, min(1.9vw, 3vh), 29px);
+	--intro: calc(clamp(22px, min(1.9vw, 3vh), 29px) * var(--ease, 1));
 	--intro-line: round(var(--intro) * 1.3, 1px);
 }
 .intro-fin,
@@ -636,6 +637,12 @@ button {
 	content: none;
 }
 
+/* One screen, which scripts/deck.ts sizes the type to fit: nothing scrolls. */
+html.is-fit {
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+
 /* Nothing shows past the halves' sides; clipping, unlike hiding the overflow,
    keeps anything sticky inside working. */
 .halves {
@@ -654,11 +661,8 @@ button {
 
 	/* No bounce past the top or the bottom: browsers fill it with the page's
 	   one background colour, which cannot be paper under the finance half
-	   and glass under the other. While the sentences step, their script
-	   takes every scroll the page cannot use, bounce included; and WebKit
-	   stops scrolling the page with the wheel at all when this is set beside
-	   a wheel listener that may cancel. */
-	html:not(.deck) {
+	   and glass under the other. */
+	html {
 		overscroll-behavior-y: none;
 	}
 
@@ -674,6 +678,11 @@ button {
 		grid-template-rows: auto auto auto 1fr auto;
 		min-height: 100vh;
 		min-height: 100svh;
+	}
+	/* In a low window the type gives way first, then the name with it. */
+	:root {
+		--ease: min(1, var(--fit, 1) + 0.25);
+		--name: calc(clamp(64px, 8.2vw, 136px) * var(--ease));
 	}
 	.ground-glass {
 		grid-column: 2;
@@ -757,7 +766,7 @@ button {
 		grid-column: 1 / -1;
 		grid-row: 4;
 		align-self: center;
-		padding: 48px 0;
+		padding: calc(48px * var(--fit, 1)) 0;
 	}
 	.slide {
 		display: grid;
@@ -832,25 +841,21 @@ button {
 
 @media (max-width: 959.98px) {
 	:root {
-		--name: min(16vw, 104px);
+		/* On a low screen scripts/deck.ts turns --low down from 1, and the name
+		   gives way before the type does. */
+		--ease: var(--low, 1);
+		--name: calc(min(16vw, 104px) * var(--low, 1));
 		--pad: max(22px, calc((100vw - 620px) / 2));
 		/* The name on its side: its size, how thick it then is, and where the
 		   text beside it starts. */
-		--spine: clamp(30px, 9.2vw, 44px);
+		--spine: calc(clamp(30px, 9.2vw, 44px) * var(--low, 1));
 		--spine-w: calc(var(--spine) * 0.95);
 		--text-x: calc(var(--pad) + var(--spine-w) + 12px);
 		/* How tall the opening's paper is: its seam a little above the middle
 		   of the screen. */
-		--intro-paper: max(calc(45svh - 50px), calc(var(--name) * 0.95 + 150px));
+		--intro-paper: max(calc(45svh - 50px), calc(var(--name) * 0.95 + 150px * var(--low, 1)));
 	}
 
-	/* One screen, where it fits (scripts/deck.ts sizes the type until it
-	   does): nothing scrolls, and the field runs on below the window, where
-	   Safari's toolbar floats over it. */
-	html.is-fit {
-		overflow: hidden;
-		overscroll-behavior: none;
-	}
 	.halves {
 		position: relative;
 		isolation: isolate;
@@ -1025,12 +1030,12 @@ button {
 	}
 	.slide-intro .l {
 		margin-top: auto;
-		font-size: clamp(24px, 7.2vw, 36px);
+		font-size: calc(clamp(24px, 7.2vw, 36px) * var(--low, 1));
 		line-height: 1.2;
 		text-wrap: balance;
 	}
 	.slide-intro .say {
-		font-size: clamp(21px, 6.1vw, 30px);
+		font-size: calc(clamp(21px, 6.1vw, 30px) * var(--low, 1));
 		line-height: 1.25;
 		font-weight: 540;
 	}

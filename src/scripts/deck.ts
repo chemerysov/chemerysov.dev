@@ -2,8 +2,8 @@
 // the arrows and the ticks, the arrow keys, and on a touch screen a swipe up,
 // down or sideways. One gesture moves one sentence: a trackpad's flick keeps
 // sending scroll events after the finger lifts, so the next step waits until
-// they stop. Where the page itself is taller than the window, it scrolls
-// first and the sentences step once it can go no further that way.
+// they stop. The page itself never scrolls: it is one screen, with the type
+// sized until the longest sentence fits it.
 //
 // A step moves everything together. The sentence leaving goes line by line
 // the way the step went and the next comes in after it, each line on the
@@ -12,11 +12,9 @@
 // (deck:step), of an arrow or tick hovered (deck:hint) and of every scroll
 // (deck:nudge), and answers (scripts/heat.ts).
 //
-// On a phone the page is one screen that never scrolls, as on a computer:
-// the sentence that explains the page comes first, the paper ends where each
-// sentence's paper half ends, and the type is sized so that the longest
-// sentence fits. Where even the smallest size does not fit, the page scrolls
-// and only a sideways swipe steps.
+// On a phone the sentence that explains the page comes first, the paper ends
+// where each sentence's paper half ends, and on a low screen, a phone on its
+// side, the name shrinks before the type does.
 
 import { band } from "./page";
 
@@ -43,7 +41,6 @@ if (stage && steps && halves) {
 	// The field has a shape for each piece of work; the opening borrows the
 	// third, a distribution widening down the screen from under the name.
 	const shape = (slide: number) => (slide === 0 ? 2 : slide - 1);
-	const fits = () => root.classList.contains("is-fit");
 	let at = lowest();
 	// The sentence leaving stays shown while it goes, then hides.
 	let leaving = 0;
@@ -126,37 +123,48 @@ if (stage && steps && halves) {
 		halves.style.setProperty("--seam", `${stage.offsetTop + block.offsetTop}px`);
 	};
 
-	// On a phone: the largest type at which every sentence fits the screen
-	// with the rows above and below it, between a floor and the styles' own
-	// size. If even the floor does not fit, the page scrolls instead.
-	const FLOOR = 0.76;
+	// One screen at every size (html.is-fit): the largest type at which the
+	// tallest sentence fits the window, from the styles' own size (--fit, 1)
+	// down. On a phone the name gives way first below a comfortable size
+	// (--low), since on a low screen it is the name on its side, not the
+	// text, that needs the height. Past the floor the page still does not
+	// scroll.
+	const COMFORT = 0.76;
+	const FLOOR = 0.45;
+	const LOW = 0.4;
 	const size = () => {
-		if (!phone.matches) {
-			root.classList.remove("is-fit");
-			halves.style.removeProperty("--fit");
-			return;
-		}
 		root.classList.add("is-fit");
-		const box = getComputedStyle(halves);
-		const room = halves.clientHeight - parseFloat(box.paddingTop) - parseFloat(box.paddingBottom) - steps.offsetHeight - (links?.offsetHeight ?? 0);
-		const need = (fit: number) => {
-			halves.style.setProperty("--fit", fit.toFixed(3));
-			return Math.max(...slides.map((slide) => slide.offsetHeight));
+		let room = innerHeight;
+		let tall = () => halves.offsetHeight;
+		if (phone.matches) {
+			const box = getComputedStyle(halves);
+			room = halves.clientHeight - parseFloat(box.paddingTop) - parseFloat(box.paddingBottom) - steps.offsetHeight - (links?.offsetHeight ?? 0);
+			tall = () => Math.max(...slides.map((slide) => slide.offsetHeight));
+		}
+		const set = (name: string, value: number) => {
+			root.style.setProperty(name, value.toFixed(3));
+			return tall() <= room;
 		};
-		if (need(1) <= room) return;
-		if (need(FLOOR) > room) {
-			root.classList.remove("is-fit");
-			halves.style.setProperty("--fit", "0.9");
+		// The largest value between two ends that fits, the lower end if none.
+		const most = (name: string, low: number, high: number) => {
+			if (set(name, high)) return true;
+			if (!set(name, low)) return false;
+			for (let i = 0; i < 6; i++) {
+				const middle = (low + high) / 2;
+				if (set(name, middle)) low = middle;
+				else high = middle;
+			}
+			return set(name, low);
+		};
+		root.style.setProperty("--low", "1");
+		if (!phone.matches) {
+			most("--fit", FLOOR, 1);
 			return;
 		}
-		let low = FLOOR;
-		let high = 1;
-		for (let i = 0; i < 6; i++) {
-			const middle = (low + high) / 2;
-			if (need(middle) <= room) low = middle;
-			else high = middle;
-		}
-		need(low);
+		if (most("--fit", COMFORT, 1)) return;
+		// The name gives way, and the type takes back what that frees.
+		if (most("--low", LOW, 1)) most("--fit", COMFORT, 1);
+		else if (most("--fit", FLOOR, COMFORT)) most("--low", LOW, 1);
 	};
 	const measure = () => {
 		number();
@@ -210,19 +218,11 @@ if (stage && steps && halves) {
 	leads(steps.querySelector(".next"), () => at + 1);
 	ticks.forEach((tick, i) => leads(tick, () => i));
 
-	// Whether the page can still scroll that way itself.
-	const scrollable = (direction: number) => {
-		if (fits()) return false;
-		const room = root.scrollHeight - innerHeight;
-		if (room < 2) return false;
-		return direction > 0 ? scrollY < room - 1 : scrollY > 1;
-	};
-
 	addEventListener("keydown", (event) => {
 		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
 		if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select")) return;
 		const by: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
-		if (event.key in by && !scrollable(by[event.key])) {
+		if (event.key in by) {
 			event.preventDefault();
 			show(at + by[event.key]);
 		} else if (event.key === "Home" || event.key === "End") {
@@ -231,21 +231,21 @@ if (stage && steps && halves) {
 		}
 	});
 
-	// The wheel, where the page is one screen: on a computer, and in a narrow
-	// window that fits. A phone that scrolls keeps its page scroll.
-	const wide = matchMedia("(min-width: 960px)");
+	// The wheel steps and never scrolls the page; pinching on a trackpad,
+	// which comes as a wheel with Control held, still zooms.
 	let sum = 0;
 	let quiet = 0;
 	let locked = false;
 	addEventListener(
 		"wheel",
 		(event) => {
+			if (event.ctrlKey) return;
+			event.preventDefault();
 			// Sideways is the browser's own back and forward gesture.
-			if (!(wide.matches || fits()) || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+			if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 			const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
 			const direction = Math.sign(delta);
-			if (!direction || scrollable(direction)) return;
-			event.preventDefault();
+			if (!direction) return;
 			// Every scroll pushes the field, whether or not it steps.
 			send("deck:nudge", { by: delta });
 			clearTimeout(quiet);
@@ -264,10 +264,12 @@ if (stage && steps && halves) {
 		{ passive: false },
 	);
 
-	// A finger: up or down where the page is one screen, as a scroll would
-	// go, and sideways anywhere. It steps as soon as it has gone far enough,
-	// once for each touch, and pushes the field all the way. A swipe from the
-	// screen's side edge is the browser's own way back.
+	// A finger: up or down, as a scroll would go, or sideways. It steps as
+	// soon as it has gone far enough, once for each touch, and pushes the
+	// field all the way. The move itself is cancelled, so the page stays
+	// where it is: on a phone the field runs on below the window, and Safari
+	// would otherwise pan to it. A swipe from the screen's side edge is the
+	// browser's own way back.
 	let touch: { x: number; y: number; last: number; edge: boolean; done: boolean } | undefined;
 	halves.addEventListener(
 		"touchstart",
@@ -288,21 +290,32 @@ if (stage && steps && halves) {
 				touch = undefined;
 				return;
 			}
+			if (event.cancelable) event.preventDefault();
 			const [finger] = event.touches;
 			const dx = finger.clientX - touch.x;
 			const dy = finger.clientY - touch.y;
-			if (fits()) send("deck:nudge", { by: (touch.last - finger.clientY) * 1.6 });
+			send("deck:nudge", { by: (touch.last - finger.clientY) * 1.6 });
 			touch.last = finger.clientY;
 			if (touch.done) return;
-			const upright = fits() && Math.abs(dy) > 34 && Math.abs(dy) > Math.abs(dx) * 1.2;
+			const upright = Math.abs(dy) > 34 && Math.abs(dy) > Math.abs(dx) * 1.2;
 			const sideways = !touch.edge && Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4;
 			if (!upright && !sideways) return;
 			touch.done = true;
 			show(at + ((upright ? dy : dx) < 0 ? 1 : -1));
 		},
-		{ passive: true },
+		{ passive: false },
 	);
 	const lifted = () => (touch = undefined);
 	halves.addEventListener("touchend", lifted, { passive: true });
 	halves.addEventListener("touchcancel", lifted, { passive: true });
+
+	// Whatever else moves the page (a focus, a search, a browser's own
+	// gesture) is put back, unless the page is zoomed in and being panned.
+	addEventListener(
+		"scroll",
+		() => {
+			if ((scrollX || scrollY) && (visualViewport?.scale ?? 1) <= 1.01) scrollTo(0, 0);
+		},
+		{ passive: true },
+	);
 }
