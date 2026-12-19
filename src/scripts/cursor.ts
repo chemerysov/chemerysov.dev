@@ -1,9 +1,9 @@
 // With a mouse, side by side, each half has a cursor of its own, and the
 // system's is hidden. On the paper it is a reticle of four ink ticks, exact
-// and instant: it locks onto an arrow or a tick with its own ticks at the
-// control's edges, and over text closes into a text cursor with serifs. On
-// the glass it is a drop of liquid glass that trails the pointer, stretches
-// the way it moves, wraps a link it comes to and thins to a caret over text,
+// and instant: its ticks open over an arrow or a tick, and over text it
+// closes into a text cursor with serifs. On the glass it is a drop of liquid
+// glass that trails the pointer, stretches the way it moves, swells over a
+// link, leaning a little toward its middle, and thins to a caret over text,
 // with a small dot at the pointer itself. Each is drawn only on its half, so
 // on the seam the cursor is both at once, cut where the halves meet as the
 // name is. The stylesheet draws them; this places them.
@@ -25,18 +25,18 @@ const TEXT = ".l, .say, .what, .intro-fin, .intro-tech, .side-top span, .count, 
 // A reading has to hold this long, in milliseconds, before the cursors take
 // it, so that a gap crossed in passing changes nothing.
 const HOLD = 50;
-// The drop's size at rest, pressed and as a caret, and its margin round a link.
+// The drop's size at rest, pressed, over a link and as a caret, and how far
+// of the way to a link's middle it leans.
 const DROP = 30;
 const PRESSED = 24;
+const OVER = 42;
 const CARET = [3, 26];
-const WRAP = 5;
-// The reticle's ticks: how far from the pointer they start, at rest and
-// pressed, and how far outside a control they stand.
+const LEAN = 0.14;
+// How far from the pointer the reticle's ticks start: at rest, pressed and
+// over a control.
 const GAP = 4;
 const TIGHT = 2;
-const CLEAR = 3;
-// Seconds the reticle takes to lock onto a control or to let go of it.
-const LOCK = 0.12;
+const OPEN = 8;
 
 const pointer = { x: 0, y: 0, there: false, down: false, moved: 0 };
 let read = NONE;
@@ -90,9 +90,7 @@ const layer = (half: string, ...parts: HTMLElement[]) => {
 	document.body.append(el);
 };
 
-// The reticle, between the pointer and the control it is locked onto, and
-// the drop, sprung toward its place and size.
-const lock = { mix: 0, x: 0, y: 0 };
+// The drop, sprung toward its place and size.
 const fluid = { x: 0, y: 0, dx: 0, dy: 0, w: DROP, h: DROP, dw: 0, dh: 0, stretch: 0 };
 const px = (n: number) => `${n.toFixed(2)}px`;
 
@@ -109,30 +107,20 @@ const draw = (time: number) => {
 	const paper = pointer.x < root.clientWidth / 2;
 	const box = read.kind === "link" ? read.target!.getBoundingClientRect() : null;
 
-	// The reticle: at the pointer, or on the middle of a control on the paper.
-	const held = paper ? box : null;
-	if (held) {
-		lock.x = held.left + held.width / 2;
-		lock.y = held.top + held.height / 2;
-		reticle.style.setProperty("--gx", px(held.width / 2 + CLEAR));
-		reticle.style.setProperty("--gy", px(held.height / 2 + CLEAR));
-	} else {
-		const gap = px(pointer.down ? TIGHT : GAP);
-		reticle.style.setProperty("--gx", gap);
-		reticle.style.setProperty("--gy", gap);
-	}
-	lock.mix = still.matches ? (held ? 1 : 0) : Math.min(1, Math.max(0, lock.mix + (held ? dt : -dt) / LOCK));
-	const eased = lock.mix * lock.mix * (3 - 2 * lock.mix);
-	reticle.style.translate = `${Math.round(pointer.x + (lock.x - pointer.x) * eased)}px ${Math.round(pointer.y + (lock.y - pointer.y) * eased)}px`;
+	// The reticle: always at the pointer, its ticks wider over a control.
+	reticle.style.setProperty("--gap", `${pointer.down ? TIGHT : paper && box ? OPEN : GAP}px`);
+	reticle.style.translate = `${Math.round(pointer.x)}px ${Math.round(pointer.y)}px`;
 	reticle.classList.toggle("is-text", paper && read.kind === "text");
 
-	// The drop: round the pointer, round a link on the glass, or a caret.
-	const wrapped = paper ? null : box;
+	// The drop: round the pointer, larger over a link on the glass, or a caret.
+	const over = paper ? null : box;
 	const caret = !paper && read.kind === "text";
-	const rest = pointer.down ? PRESSED : DROP;
-	const goal = wrapped
-		? [wrapped.left + wrapped.width / 2, wrapped.top + wrapped.height / 2, wrapped.width + 2 * WRAP, wrapped.height + 2 * WRAP]
-		: [pointer.x, pointer.y, caret ? CARET[0] : rest, caret ? CARET[1] : rest];
+	const size = pointer.down ? PRESSED : over ? OVER : DROP;
+	const goal = [pointer.x, pointer.y, caret ? CARET[0] : size, caret ? CARET[1] : size];
+	if (over) {
+		goal[0] += (over.left + over.width / 2 - pointer.x) * LEAN;
+		goal[1] += (over.top + over.height / 2 - pointer.y) * LEAN;
+	}
 	if (still.matches) {
 		[fluid.x, fluid.y, fluid.w, fluid.h] = goal;
 		fluid.dx = fluid.dy = fluid.dw = fluid.dh = 0;
@@ -152,7 +140,7 @@ const draw = (time: number) => {
 	// Loose, it stretches the way it is going: drawn out
 	const speed = Math.hypot(fluid.dx, fluid.dy);
 	// along its heading and thinned across it, whatever its shape, without turning.
-	const stretch = wrapped || caret ? 0 : Math.min(speed / 3200, 0.28);
+	const stretch = caret ? 0 : Math.min(speed / 3200, 0.28);
 	fluid.stretch += (stretch - fluid.stretch) * Math.min(1, dt * 18);
 	if (fluid.stretch < 0.002 && stretch === 0) fluid.stretch = 0;
 	const along = 1 + fluid.stretch;
@@ -162,14 +150,13 @@ const draw = (time: number) => {
 	const skew = cos * sin * (along - across);
 	drop.style.transform = `matrix(${(cos * cos * along + sin * sin * across).toFixed(4)}, ${skew.toFixed(4)}, ${skew.toFixed(4)}, ${(sin * sin * along + cos * cos * across).toFixed(4)}, 0, 0)`;
 	drop.classList.toggle("is-caret", caret);
-	drop.classList.toggle("is-wrapped", wrapped !== null);
+	drop.classList.toggle("is-over", over !== null);
 	dot.style.translate = `${Math.round(pointer.x)}px ${Math.round(pointer.y)}px`;
-	dot.classList.toggle("is-hidden", caret || wrapped !== null);
+	dot.classList.toggle("is-hidden", caret);
 
 	// It goes on until everything has come to rest.
 	const moving =
 		!same(pending, read) ||
-		(lock.mix > 0 && lock.mix < 1) ||
 		speed > 0.5 ||
 		fluid.stretch > 0 ||
 		Math.abs(fluid.dw) + Math.abs(fluid.dh) > 0.5 ||

@@ -1270,13 +1270,12 @@ button {
 	opacity: 1;
 }
 
-/* Four ticks round the pointer, --gx and --gy from it. A tick is a pixel
+/* Four ticks round the pointer, --gap from it. A tick is a pixel
    thick and sits on whole pixels of the screen, so it stays sharp. */
 .reticle {
 	width: 0;
 	height: 0;
-	--gx: 4px;
-	--gy: 4px;
+	--gap: 4px;
 	--tick: 7px;
 	--thick: 1px;
 	--on: 0px;
@@ -1308,16 +1307,16 @@ button {
 	height: var(--thick);
 }
 .reticle i:nth-child(1) {
-	translate: var(--on) calc(-1 * (var(--gy) + var(--tick)));
+	translate: var(--on) calc(-1 * (var(--gap) + var(--tick)));
 }
 .reticle i:nth-child(2) {
-	translate: var(--on) var(--gy);
+	translate: var(--on) var(--gap);
 }
 .reticle i:nth-child(3) {
-	translate: calc(-1 * (var(--gx) + var(--tick))) var(--on);
+	translate: calc(-1 * (var(--gap) + var(--tick))) var(--on);
 }
 .reticle i:nth-child(4) {
-	translate: var(--gx) var(--on);
+	translate: var(--gap) var(--on);
 }
 /* Over text the upright ticks meet in a stem and the level ones cap its
    ends: a text cursor with serifs. */
@@ -1357,9 +1356,9 @@ button {
 .drop.liquid::before {
 	padding: 1px;
 }
-/* Round a link it is a halo, lighter still, and the link reads sharp
-   through it. */
-.drop.is-wrapped {
+/* Over a link it is larger and clearer, and the link reads sharp through
+   it. */
+.drop.is-over {
 	background: linear-gradient(135deg, #ffffff47 0%, #fff0 36%, #fff0 64%, #ffffff29 100%);
 	-webkit-backdrop-filter: saturate(1.5);
 	backdrop-filter: saturate(1.5);
