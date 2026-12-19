@@ -17,7 +17,12 @@ const mail = `mailto:${person.email}`;
 			<figure class="plate" aria-hidden="true">
 				<div class="field plate-field"><canvas class="heat"></canvas></div>
 				<figcaption class="plate-names">
-					{lines.map((line, i) => <span class={i === 0 ? "is-current" : undefined} data-shape={line.shape}>{line.figure}</span>)}
+					{lines.map((line, i) => (
+						<span class={i === 0 ? "is-current" : undefined} data-shape={line.shape}>
+							<b>{line.figure}</b>
+							<i>{line.about}</i>
+						</span>
+					))}
 				</figcaption>
 			</figure>
 			<h1 class="name"><span class="first">{person.first}</span> <span class="last">Chemerysov</span></h1>
@@ -28,6 +33,7 @@ const mail = `mailto:${person.email}`;
 				<a class="pill pill-dark liquid" href={person.cv}>Curriculum vitae</a>
 				<a class="pill liquid" href={person.linkedin} target="_blank" rel="noopener">LinkedIn</a>
 				<a class="pill liquid" href={mail}>Email</a>
+				<a class="pill liquid pill-legal" href="/legal/"><span aria-hidden="true">§</span>Legal</a>
 			</nav>
 		</div>
 	</main>

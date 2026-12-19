@@ -1,11 +1,12 @@
 // The field behind the glass: one chart drawn in depth, a stack of curves one
 // behind another, each a thin sheet of colour that is clear at its foot and
 // hot at its crest, cool lavender low down through violet and coral to amber
-// at the peaks. Together they make one shape from finance, and each sentence
-// of the page has its own (data/cv.ts says which): what a share may be worth,
-// a fund's J-curve, a random walk widening with time, indifference curves,
-// cohorts' retention, the efficient frontier and a start-up's runway; the legal
-// notice has limited liability. No axes and no labels.
+// at the peaks. Together they make one shape, and each sentence of the page
+// has its own (data/cv.ts says which): what a share may be worth, a fund's
+// J-curve, a random walk widening with time, time on a page, cohorts'
+// retention, quality against file size, a start-up's runway and diminishing
+// returns; the legal notice has what a legal claim may pay. No axes and no
+// labels.
 //
 // It answers the person reading. At rest it sways slowly and breathes. The
 // pointer turns it a little and lifts the curves under it, wherever on the
@@ -33,7 +34,7 @@
 
 import { spring } from "./spring";
 
-const SHAPES = 8;
+const SHAPES = 9;
 // Curves in the stack, and the pieces each is drawn in.
 const SLICES = 64;
 const PIECES = 150;
@@ -66,6 +67,7 @@ const POSES: [number, number, number][] = [
 	[0.3, 0.46, 1.02],
 	[-0.14, 0.42, 0.97],
 	[0.34, 0.42, 1],
+	[0.4, 0.4, 1],
 ];
 
 const sliceVertex = `#version 300 es
@@ -113,15 +115,13 @@ float fan(float x, float z) {
 	float s = 0.13 + 0.38 * u * u;
 	return 0.94 * pow(0.13 / s, 0.8) * g(x, -0.22 + 0.3 * u, s);
 }
-// Indifference curves: three ridges, each along the mixes of two goods
-// liked equally, the better liked standing higher.
-float prefer(float x, float z) {
-	float p = x * 0.5 + 0.56;
-	float q = 0.56 - z * 0.5;
-	float r = p * q;
-	float n = length(vec2(p, q)) + 0.06;
-	float h = 0.26 * g((r - 0.07) / n, 0.0, 0.05) + 0.46 * g((r - 0.2) / n, 0.0, 0.055) + 0.78 * g((r - 0.4) / n, 0.0, 0.06);
-	return h * (1.0 - smoothstep(0.82, 1.0, abs(z)));
+// Time on a page: a crowd who glance and leave within seconds, and a smaller
+// one who stay a while over the work.
+float visits(float x, float z) {
+	float t = (x + 0.72) / 1.44;
+	float glance = 0.85 * g(t, 0.1, 0.055);
+	float linger = 0.42 * g(t, 0.58 + 0.06 * z, 0.17);
+	return (glance + linger) * smoothstep(-0.02, 0.03, t) * (0.6 + 0.4 * g(z, 0.0, 0.6));
 }
 // Retention, cohort after cohort: the share of each month's new users still
 // there, falling fast and then holding, with less to show for the newest.
@@ -132,14 +132,13 @@ float retention(float x, float z) {
 	float kept = 0.12 + 0.08 * u + (0.8 - 0.08 * u) * exp(-5.5 * max(t, 0.0));
 	return kept * smoothstep(-0.05, 0.0, t) * (1.0 - smoothstep(seen - 0.04, seen, t)) * (0.6 + 0.4 * g(z, 0.0, 0.6));
 }
-// The efficient frontier: a ridge along the best return for each risk,
-// highest at the portfolio most worth holding, and a lower one inside it,
-// the best that a worse set of choices allows.
-float frontier(float x, float z) {
-	float curve = 0.8 * (z + 0.05) * (z + 0.05);
-	float best = g(x - curve + 0.42, 0.0, 0.15) * exp(-pow(z / 0.82, 4.0)) * (0.45 + 0.5 * g(z, 0.3, 0.22));
-	float worse = 0.3 * g(x - 1.3 * curve - 0.1, 0.0, 0.12) * exp(-pow(z / 0.6, 4.0));
-	return best + worse;
+// Quality against file size for two codecs: each extra megabyte buys less
+// sharpness, and AV1, in front, gets more from each than H.264 behind it.
+float quality(float x, float z) {
+	float t = max((x + 0.72) / 1.44, 0.0);
+	float av1 = 0.62 * (1.0 - exp(-6.0 * t)) * g(z, -0.02, 0.17);
+	float h264 = 0.5 * (1.0 - exp(-3.4 * t)) * g(z, -0.56, 0.17);
+	return (av1 + h264) * smoothstep(0.0, 0.03, t) * (1.0 - smoothstep(1.0, 1.04, t));
 }
 // A start-up's runway: cash burnt month by month and lifted twice by a
 // grant, the faster burn in front.
@@ -149,25 +148,38 @@ float runway(float x, float z) {
 	float cash = 0.34 - (0.62 + 0.12 * z) * t + 0.3 * smoothstep(0.3 + lag, 0.345 + lag, t) + 0.36 * smoothstep(0.62 + lag, 0.665 + lag, t);
 	return max(cash, 0.0) * smoothstep(-0.04, 0.0, t) * (0.55 + 0.45 * g(z, 0.0, 0.6));
 }
-// Limited liability, for the legal notice: what a share is worth against
-// what the company is, nothing below its debts and all of the rest above
-// them, smooth while there is time left and a plain kink at the end.
-float liability(float x, float z) {
-	float s = x + 0.38;
-	float left = 0.5 - z * 0.5;
-	float w = 0.02 + 0.55 * left;
-	return 0.33 * (s + sqrt(s * s + w * w)) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
+// What a legal claim may pay, for the legal notice: a peak at nothing for a
+// claim that fails, a spread of settlements, and a small peak at the full sum
+// for one won at trial, less likely the further back.
+float claim(float x, float z) {
+	float t = (x + 0.72) / 1.44;
+	float u = z * 0.5 + 0.5;
+	float lose = (0.55 + 0.25 * u) * g(t, 0.03, 0.035);
+	float settle = 0.4 * g(t, 0.38 + 0.05 * z, 0.13);
+	float win = (0.22 + 0.12 * u) * g(t, 0.92, 0.03);
+	return (lose + settle + win) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
+}
+// Diminishing returns: projects ranked by what they return, each further
+// pound of capital finding a weaker one, until what is left is barely worth
+// funding.
+float returns(float x, float z) {
+	float t = (x + 0.72) / 1.44 + 0.03 * z;
+	float k = clamp(t, 0.0, 1.0) * 7.0;
+	float s = floor(k) + smoothstep(0.88, 1.0, fract(k));
+	float r = 0.08 + 0.78 * exp(-2.6 * s / 7.0);
+	return r * smoothstep(-0.03, 0.0, t) * (1.0 - smoothstep(1.0, 1.03, t)) * (0.6 + 0.4 * g(z, 0.0, 0.6));
 }
 float height(float x, float z) {
 	float h = 0.0;
 	if (uW[0] != 0.0) h += uW[0] * value(x, z);
 	if (uW[1] != 0.0) h += uW[1] * jcurve(x, z);
 	if (uW[2] != 0.0) h += uW[2] * fan(x, z);
-	if (uW[3] != 0.0) h += uW[3] * prefer(x, z);
+	if (uW[3] != 0.0) h += uW[3] * visits(x, z);
 	if (uW[4] != 0.0) h += uW[4] * retention(x, z);
-	if (uW[5] != 0.0) h += uW[5] * frontier(x, z);
+	if (uW[5] != 0.0) h += uW[5] * quality(x, z);
 	if (uW[6] != 0.0) h += uW[6] * runway(x, z);
-	if (uW[7] != 0.0) h += uW[7] * liability(x, z);
+	if (uW[7] != 0.0) h += uW[7] * claim(x, z);
+	if (uW[8] != 0.0) h += uW[8] * returns(x, z);
 	h = max(h, 0.0);
 	// It breathes, so nothing stands quite still.
 	h *= 1.0 + 0.045 * sin(0.45 * uT + 2.4 * z);

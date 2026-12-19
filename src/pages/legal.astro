@@ -5,7 +5,7 @@
 // and the requests the built pages make); change them together.
 import Base from "../layouts/Base.astro";
 import Field from "../components/Field.astro";
-import { person } from "../data/cv";
+import { person, intro } from "../data/cv";
 
 const mail = `mailto:${person.email}`;
 ---
@@ -18,7 +18,9 @@ const mail = `mailto:${person.email}`;
 			<p class="side-top tech-top"><span>chemerysov.dev</span><span>Technology</span></p>
 			<figure class="plate" aria-hidden="true">
 				<div class="field plate-field"><canvas class="heat"></canvas></div>
-				<figcaption class="plate-names"><span class="is-current">Limited liability</span></figcaption>
+				<figcaption class="plate-names">
+					<span class="is-current"><b>Value of a legal claim</b><i>What a lawsuit may pay: often nothing, a spread of settlements, and a small chance of the full sum at trial.</i></span>
+				</figcaption>
 			</figure>
 			<div class="fine-fin">
 				<section>
@@ -37,6 +39,7 @@ const mail = `mailto:${person.email}`;
 				</section>
 			</div>
 			<h1 class="name"><span class="first">Legal</span> <span class="last">notice</span></h1>
+			<p class="intro-line plate-probe" aria-hidden="true"><span class="intro-fin">{intro.fin}</span> <span class="intro-tech">{intro.tech}</span></p>
 			<div class="fine-tech liquid">
 				<section>
 					<h2 class="fine-head">Hosting</h2>

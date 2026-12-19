@@ -452,8 +452,38 @@ button {
 	opacity: 0.6;
 	transition: opacity 0.6s ease 0.3s;
 }
+.plate-names b {
+	font-weight: inherit;
+}
+/* What makes the shape, in a quiet line under its name. */
+.plate-names i {
+	display: block;
+	max-width: 290px;
+	margin-top: 5px;
+	font-size: 11.5px;
+	font-weight: 400;
+	line-height: 1.4;
+	letter-spacing: 0.01em;
+	text-transform: none;
+	white-space: normal;
+	opacity: 0.75;
+}
 
-/* The way to the legal notice, on the paper. */
+/* The legal notice's hidden copy of the home page's sentence, which places
+   its print of the chart where the home page's stands. */
+.plate-probe {
+	position: absolute;
+	left: 0;
+	right: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+/* The way to the legal notice, on the paper on a phone and among the links
+   side by side. */
+.pill-legal {
+	display: none;
+}
 .legal-link {
 	position: relative;
 	z-index: 4;
@@ -905,13 +935,27 @@ html.is-fit {
 		align-self: end;
 		padding-bottom: 34px;
 	}
-	/* In the paper's bottom corner, level with the arrows. */
+	/* Side by side the way to the legal notice is a small pill at the far end
+	   of the links; the paper's link is for a phone's top row. */
 	.legal-link {
-		grid-column: 1;
-		grid-row: 5;
-		justify-self: start;
-		align-self: end;
-		margin: 0 0 44px 56px;
+		display: none;
+	}
+	.pill-legal {
+		display: inline-flex;
+		margin-left: auto;
+		gap: 5px;
+		padding: 6px 12px 6px 11px;
+		font-size: 11.5px;
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: color-mix(in srgb, var(--glass-ink) 78%, transparent);
+	}
+	.pill-legal span {
+		font-family: var(--serif);
+		font-size: 13px;
+		font-style: italic;
+		letter-spacing: 0;
 	}
 	.plate {
 		position: absolute;
