@@ -440,12 +440,19 @@ button {
 	font-style: italic;
 	line-height: 1.3;
 	letter-spacing: 0.01em;
-	white-space: nowrap;
+	/* On one line where the print is wide enough, and never as far as the
+	   sentence under the name. */
+	width: max-content;
+	max-width: calc(var(--plate-w, 100vw) - var(--plate-note-x, 0px) + 18px);
 	color: var(--ink-soft);
+}
+/* Where it takes two lines, the second is what the shape is set out by. */
+.plate-by {
+	display: inline-block;
 }
 /* What the shape is called shows only while the pointer is on the print,
    coming up from a little below; without a pointer it stays, faint. */
-.plate-names span {
+.plate-names > span {
 	grid-area: 1 / 1;
 	opacity: 0;
 	translate: 0 5px;
