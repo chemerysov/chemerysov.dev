@@ -19,8 +19,7 @@ const mail = `mailto:${person.email}`;
 				<figcaption class="plate-names">
 					{lines.map((line, i) => (
 						<span class={i === 0 ? "is-current" : undefined} data-shape={line.shape}>
-							<b>{line.figure}</b>
-							<i>{line.about}</i>
+							{line.figure}
 						</span>
 					))}
 				</figcaption>

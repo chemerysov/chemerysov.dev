@@ -4,8 +4,7 @@
 // level with the middle of the name, and down to a little under the sentence
 // under the name, or above the first sentence's label where that comes
 // sooner. What the shape shown is called stands
-// as a small note under it, on the baseline of the sentence under the name,
-// with a line in italics under the note on what makes the shape.
+// as a small note under it, on the baseline of the sentence under the name.
 // The legal notice has one too, measured against a hidden copy of the home
 // page's sentence, so that it stands exactly where the home page's does, down
 // to its first heading. Side by side only, and only where the corner has room.
@@ -58,7 +57,7 @@ if (plate && halves && label && first && intro && note) {
 		plate.style.setProperty("--plate-h", `${Math.round(height)}px`);
 		plate.style.setProperty("--plate-at", ((middle - top) / height - 0.03).toFixed(4));
 		plate.style.setProperty("--plate-note-x", `${Math.round(margin - left)}px`);
-		const current = note.querySelector(".is-current b") ?? note;
+		const current = note.querySelector(".is-current") ?? note;
 		noteY = Math.round(noteY + baseline(intro) - baseline(current));
 		plate.style.setProperty("--plate-note-y", `${noteY}px`);
 		plate.classList.toggle("is-placed", width >= LEAST[0] && height >= LEAST[1]);

@@ -232,3 +232,6 @@ root.addEventListener("pointerleave", () => {
 	root.classList.remove("cursor-there");
 });
 for (const media of [wide, fine]) media.addEventListener("change", () => suits() || stop());
+// Leaving for another page, the cursors go before the page is pictured for
+// the change, so no still copy of them is drawn over the next.
+addEventListener("pageswap", stop);
