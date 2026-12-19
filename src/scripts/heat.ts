@@ -1,96 +1,122 @@
-// The field behind the glass: one chart drawn in depth, a stack of curves one
-// behind another, each a thin sheet of colour that is clear at its foot and
-// hot at its crest, cool lavender low down through violet and coral to amber
-// at the peaks. Together they make one shape, and each sentence of the page
-// has its own (data/cv.ts says which): what a share may be worth, a fund's
-// J-curve, a random walk widening with time, time on a page, cohorts'
-// retention, quality against file size, a start-up's runway and diminishing
-// returns; the legal notice has what a legal claim may pay. No axes and no
-// labels.
+// The field behind the glass: one chart drawn in depth, a surface clear at
+// its foot and hot at its peaks, cool lavender low down through violet and
+// coral to amber, with 64 curves drawn along it one behind another. Each
+// sentence of the page has its own shape (data/cv.ts says which): what a
+// share may be worth, a fund's J-curve, a random walk widening with time,
+// time on a page, cohorts' retention, quality against file size, a
+// start-up's runway and diminishing returns; the legal notice has what a
+// legal claim may pay. No axes and no labels.
 //
-// It answers the person reading. At rest it sways slowly and breathes. The
-// pointer turns it a little and lifts the curves under it, wherever on the
-// screen it points, the lift gliding after it. A step to another
-// sentence (scripts/deck.ts sends deck:step) sends a wave through the stack,
-// each curve taking the new shape as the wave reaches it, while the camera
-// swings to that sentence's angle; hovering an arrow or a tick leans the
-// shape toward the one it leads to (deck:hint), and a scroll too short to
-// step still pushes it (deck:nudge).
+// It answers the person reading. It turns slowly, all the way round, and
+// breathes. Held with a mouse's button on either chart and dragged, it turns
+// with the hand, and let go it runs on that way, slowing to its own pace. The
+// pointer turns it a little more and lifts the surface under it, the lift
+// gliding after it. A step to another sentence (scripts/deck.ts sends
+// deck:step) sends a wave through the chart, each curve taking the new shape
+// as the wave reaches it, while the chart swings on; hovering an arrow or a
+// tick leans the shape toward the one it leads to (deck:hint), and a scroll
+// too short to step still pushes it (deck:nudge).
 //
-// Plain WebGL 2, drawn while the field is on screen: at the screen's rate
+// The curves are lines on the surface, so they keep their direction all the
+// way round: across the view from the front and the back, running away from
+// the reader from either side.
+//
+// Plain WebGL 2, drawn while a field is on screen: at the screen's rate
 // while something is happening and 30 times a second otherwise, and once,
-// still, for anyone who asks for less motion. The glow under the curves is
-// the same drawing at a quarter of the size, blurred, all on the GPU. The
-// field's styles place it: --heat-y is where its middle stands, as a share
-// of the field's height, measured from the top of --heat-anchor where one is
-// named (other than none) and from the field's own top otherwise;
-// --heat-zoom draws it smaller.
+// still, for anyone who asks for less motion (a drag still turns it). The
+// glow under the chart is the same drawing at a quarter of the size,
+// blurred, all on the GPU. The field's styles place it: --heat-y is where
+// its middle stands, as a share of the field's height, measured from the top
+// of --heat-anchor where one is named (other than none) and from the field's
+// own top otherwise; --heat-zoom draws it smaller.
 //
 // On the paper the same chart is printed a second time (a field with the
-// class plate-field): the same curves at the same moment, in ink. Every other
-// curve is drawn, as a hairline with hatching under it where it stands high,
-// and each hides the curves behind it, as a sheet of paper would. No glow,
-// and less of the camera's turn, so the print sits level.
+// class plate-field): the same surface at the same moment from the same
+// angle, in ink. Every third curve is drawn, as a hairline, with fainter
+// lines across them where the chart stands high, and the surface hides what
+// lies behind it, as paper would. No glow. The fields share everything but their canvases:
+// one shape, one camera, one turn, and one lift under the pointer, which
+// shows on both whichever it points at.
 
+import { carry, kept } from "./carry";
+import { TEXT } from "./cursor";
 import { spring } from "./spring";
 
 const SHAPES = 9;
-// Curves in the stack, and the pieces each is drawn in.
+// Curves on the chart, and the pieces each is drawn in.
 const SLICES = 64;
 const PIECES = 150;
-// Half the stack's width and depth, and the height of a full peak.
+// Half the chart's width and depth, and the height of a full peak.
 const WIDE = 3.5;
 const DEEP = 3.1;
 const LIFT = 2.3;
-// The width of the stack seen across the field at its middle.
+// The width of the chart seen across the field at its middle.
 const VIEW = 5.5;
 const FOV = Math.PI / 6;
-// Seconds the wave takes to cross the stack.
+// Seconds the wave takes to cross the chart.
 const SWEEP = 0.85;
 // How far a hovered arrow or tick leans the shape toward its own.
 const LEAN = 0.12;
-// On the paper: every which curve is drawn, and how many hatching lines
-// cross half the stack's width.
+// On the paper: every which curve is drawn, and how many lines cross them
+// in half the chart's width.
 const INK_EVERY = 3;
 const HATCH = 26;
-// How much of the camera's turn the paper's print keeps, to sit level.
-const LEVEL = 0.4;
 // The most points a field is drawn at below the width of a computer's layout.
 const PIXELS = 1.6e6;
-// Where the camera stands for each sentence: turn, rise and distance.
-const POSES: [number, number, number][] = [
-	[0.3, 0.5, 1],
-	[0.42, 0.38, 0.96],
-	[-0.2, 0.5, 1.04],
-	[0.48, 0.4, 0.98],
-	[-0.44, 0.36, 1],
-	[0.3, 0.46, 1.02],
-	[-0.14, 0.42, 0.97],
-	[0.34, 0.42, 1],
-	[0.4, 0.4, 1],
+// Where the camera stands for each sentence: its rise and its distance.
+const POSES: [number, number][] = [
+	[0.5, 1],
+	[0.38, 0.96],
+	[0.5, 1.04],
+	[0.4, 0.98],
+	[0.36, 1],
+	[0.46, 1.02],
+	[0.42, 0.97],
+	[0.42, 1],
+	[0.4, 1],
 ];
+// The turn a page starts at, in radians; the turn the chart makes by itself
+// in a second, a full one in two and a half minutes; the turn a step adds to
+// that; the turn a pixel of a drag makes; and the fastest it can be thrown.
+const START = 0.3;
+const TURN = (2 * Math.PI) / 150;
+const KICK = 0.26;
+const DRAG = 0.004;
+const THROW = 0.9;
 
 const sliceVertex = `#version 300 es
 in vec2 aP;
 uniform mat4 uProj;
 uniform mat4 uView;
-uniform float uZ;
-uniform float uW[${SHAPES}];
+// The band of the surface drawn, from one curve to the next: their depths.
+// It is drawn from one end or, where uFlip is -1, from the other.
+uniform vec2 uRow;
+uniform float uFlip;
+// The way to the camera, across and in depth.
+uniform vec2 uToward;
+// How much of each shape each curve has taken: a column for
+// each curve, a row for each shape.
+uniform highp sampler2D uShapes;
 uniform float uT;
+// The pointer on the field, how high it lifts and how far around it.
 uniform vec3 uTouch;
+uniform float uNear;
 uniform float uAspect;
 uniform vec2 uWave;
-out float vT;
+uniform float uEnd;
 out float vH;
-out float vX;
-out float vDrop;
+out vec2 vP;
+out float vEnd;
+out float vEdge;
+out float vFaint;
 float g(float x, float m, float s) {
 	float d = (x - m) / s;
 	return exp(-0.5 * d * d);
 }
 // Every shape has a third thing it depends on, set out in depth, so that no
 // curve is the one in front of it scaled or shifted. Away from the reader is
-// z = -1.
+// z = -1, as a page starts. None begins or ends in a wall, which would be all
+// there is to see from that side: where a curve starts high, it climbs there.
 //
 // What a share may be worth, by how likely a takeover bid is: the business
 // on its own, a lognormal with a long tail of high values and a shoulder low
@@ -132,7 +158,7 @@ float visits(float x, float z) {
 	float d = smoothstep(0.85, -0.85, z);
 	float glance = (0.92 - 0.55 * d) * g(t, 0.09 + 0.03 * d, 0.05 + 0.015 * d);
 	float linger = (0.06 + 0.52 * d) * g(t, 0.42 + 0.3 * d, 0.1 + 0.09 * d);
-	return (glance + linger) * smoothstep(-0.02, 0.03, t) * (1.0 - smoothstep(0.82, 1.0, abs(z)));
+	return (glance + linger) * smoothstep(-0.1, 0.03, t) * (1.0 - smoothstep(0.82, 1.0, abs(z)));
 }
 // Retention over time, cohort after cohort, the newest in front: the share
 // of each month's new users still there falls fast and then holds, higher
@@ -143,7 +169,7 @@ float retention(float x, float z) {
 	float seen = 1.05 - 0.62 * u;
 	float held = 0.07 + 0.3 * u * u;
 	float kept = held + (0.86 - held) * exp(-(7.5 - 3.5 * u) * max(t, 0.0));
-	return kept * smoothstep(-0.05, 0.0, t) * (1.0 - smoothstep(seen - 0.04, seen, t)) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
+	return kept * smoothstep(-0.2, 0.02, t) * (1.0 - smoothstep(seen - 0.16, seen, t)) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 }
 // Video quality against file size, by resolution, the smallest picture in
 // front: it is sharp from the first few megabytes but soon has no more to
@@ -163,7 +189,7 @@ float runway(float x, float z) {
 	float t = (x + 0.78) / 1.5;
 	float burn = 0.62 + 0.34 * z;
 	float cash = 0.34 - burn * t + 0.3 * smoothstep(0.3, 0.345, t) + 0.36 * smoothstep(0.62, 0.665, t);
-	return max(cash, 0.0) * smoothstep(-0.04, 0.0, t) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
+	return max(cash, 0.0) * smoothstep(-0.16, 0.02, t) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
 // What a legal claim may pay, for the legal notice, as trial nears: far
 // from it, at the back, nearly every outcome is a settlement somewhere in
@@ -185,52 +211,66 @@ float returns(float x, float z) {
 	float t = (x + 0.72) / 1.44;
 	float deep = smoothstep(0.85, -0.85, z);
 	float k = clamp(t, 0.0, 1.0) * 7.0;
-	float s = floor(k) + smoothstep(0.88, 1.0, fract(k));
+	float s = floor(k) + smoothstep(0.6, 1.0, fract(k));
 	float r = 0.06 + 0.62 * exp(-(5.2 - 4.3 * deep) * s / 7.0);
-	return r * smoothstep(-0.03, 0.0, t) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
+	return r * smoothstep(-0.2, 0.02, t) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
 float height(float x, float z) {
+	// The shapes at this depth, between the two curves nearest it.
+	float f = clamp(z * 0.5 + 0.5, 0.0, 1.0) * ${SLICES - 1}.0;
+	int k = int(min(floor(f), ${SLICES - 2}.0));
+	float w[${SHAPES}];
+	for (int i = 0; i < ${SHAPES}; i++) w[i] = mix(texelFetch(uShapes, ivec2(k, i), 0).r, texelFetch(uShapes, ivec2(k + 1, i), 0).r, f - float(k));
 	float h = 0.0;
-	if (uW[0] != 0.0) h += uW[0] * value(x, z);
-	if (uW[1] != 0.0) h += uW[1] * jcurve(x, z);
-	if (uW[2] != 0.0) h += uW[2] * fan(x, z);
-	if (uW[3] != 0.0) h += uW[3] * visits(x, z);
-	if (uW[4] != 0.0) h += uW[4] * retention(x, z);
-	if (uW[5] != 0.0) h += uW[5] * quality(x, z);
-	if (uW[6] != 0.0) h += uW[6] * runway(x, z);
-	if (uW[7] != 0.0) h += uW[7] * claim(x, z);
-	if (uW[8] != 0.0) h += uW[8] * returns(x, z);
+	if (w[0] != 0.0) h += w[0] * value(x, z);
+	if (w[1] != 0.0) h += w[1] * jcurve(x, z);
+	if (w[2] != 0.0) h += w[2] * fan(x, z);
+	if (w[3] != 0.0) h += w[3] * visits(x, z);
+	if (w[4] != 0.0) h += w[4] * retention(x, z);
+	if (w[5] != 0.0) h += w[5] * quality(x, z);
+	if (w[6] != 0.0) h += w[6] * runway(x, z);
+	if (w[7] != 0.0) h += w[7] * claim(x, z);
+	if (w[8] != 0.0) h += w[8] * returns(x, z);
 	h = max(h, 0.0);
 	// It breathes, so nothing stands quite still.
 	h *= 1.0 + 0.045 * sin(0.45 * uT + 2.4 * z);
 	h += 0.014 * sin(0.7 * uT + 3.0 * x - 2.0 * z + 1.0) * smoothstep(0.0, 0.25, h);
-	// The wave of a step, where it is in the stack.
+	// The wave of a step, where it is in the chart.
 	h += uWave.y * 0.1 * g(z * 0.5 + 0.5, uWave.x, 0.1) * (0.35 + h);
 	// The curves rise toward the pointer, each by how near its crest is to
 	// it on the screen, and a peak more than the floor.
 	vec4 crest = uProj * uView * vec4(x * ${WIDE}, max(h, 0.009) * ${LIFT}, z * ${DEEP}, 1.0);
-	vec2 d = (crest.xy / crest.w - uTouch.xy) * vec2(uAspect, 1.0) / 0.19;
+	vec2 d = (crest.xy / crest.w - uTouch.xy) * vec2(uAspect, 1.0) / uNear;
 	h += uTouch.z * (0.6 + 0.8 * min(h, 1.0)) * exp(-0.5 * dot(d, d));
 	return h;
 }
 void main() {
-	float h = height(aP.x, uZ);
-	// A flat curve keeps a sliver of height, so its line is still drawn.
-	float y = max(h, 0.009) * ${LIFT};
-	vT = aP.y;
+	// Where on the floor: across the chart and into it.
+	vec2 p = vec2(aP.x * uFlip, mix(uRow.x, uRow.y, aP.y));
+	// On the side toward the camera the chart sinks to its floor and then
+	// fades, as every shape does of itself at the front: a tall end standing
+	// against the reader would be all there is to see, and it comes no nearer
+	// from a corner than from the front.
+	float near = dot(vec2(p.x * ${WIDE}, p.y * ${DEEP}), uToward);
+	float h = height(p.x, p.y) * (1.0 - smoothstep(2.0, 2.95, near));
 	vH = h;
-	vX = aP.x;
-	vDrop = (1.0 - aP.y) * y;
-	gl_Position = uProj * uView * vec4(aP.x * ${WIDE}, aP.y * y, uZ * ${DEEP}, 1.0);
+	vP = p;
+	// It fades out toward its ends and at its very front and back too, and
+	// is fainter far away.
+	float u = p.y * 0.5 + 0.5;
+	vEnd = 1.0 - smoothstep(uEnd, 1.0, abs(p.x));
+	vEdge = min(1.0, u / 0.08) * min(1.0, (1.0 - u) / 0.08) * (1.0 - smoothstep(2.3, 3.05, near));
+	vFaint = 0.75 + 0.25 * clamp(dot(p, uToward), -1.0, 1.0);
+	gl_Position = uProj * uView * vec4(p.x * ${WIDE}, h * ${LIFT}, p.y * ${DEEP}, 1.0);
 }`;
 
 const sliceFragment = `#version 300 es
 precision highp float;
-in float vT;
 in float vH;
-in float vX;
-in float vDrop;
-uniform float uFade;
+in vec2 vP;
+in float vEnd;
+in float vEdge;
+in float vFaint;
 uniform float uFlare;
 out vec4 colour;
 vec3 ramp(float h) {
@@ -244,53 +284,57 @@ vec3 ramp(float h) {
 }
 void main() {
 	float h = clamp(vH + 0.06 * uFlare, 0.0, 1.0);
-	float t = clamp(vT, 0.0, 1.0);
-	// Pixels below the crest, measured square to it.
-	float px = vDrop / max(length(vec2(dFdx(vDrop), dFdy(vDrop))), 1e-6);
-	float under = smoothstep(0.0, 1.0, px);
-	// The curve itself: a hairline along the crest, a little hotter than the
-	// sheet below it.
-	float line = under * (1.0 - smoothstep(1.3, 2.3, px));
+	// The curves: which one this point lies past, and pixels to the nearest.
+	float s = (vP.y * 0.5 + 0.5) * ${SLICES - 1}.0;
+	float w = max(fwidth(s), 1e-6);
+	float px = abs(fract(s + 0.5) - 0.5) / w;
+	// A hairline along each, a little hotter than the surface under it. Where
+	// they crowd closer than the line is wide, they even out.
+	float line = mix(1.0 - smoothstep(0.65, 1.15, px), min(1.0, 1.8 * w), smoothstep(0.3, 0.6, w));
 	vec3 lineColour = ramp(min(1.0, h * 1.1 + 0.1));
 	float lineAlpha = mix(0.5, 0.9, smoothstep(0.02, 0.4, h));
-	// The sheet under it: clear at the foot, coloured toward the crest.
-	vec3 fill = ramp(h * mix(0.22, 1.0, t));
-	float fillAlpha = smoothstep(0.02, 0.22, h) * mix(0.45, 1.0, smoothstep(0.15, 0.55, h)) * under * (0.05 + 0.47 * t * sqrt(t));
+	// The surface: solid wherever it stands clear of the floor, so that
+	// nothing behind it shows through, coloured toward the peaks, and a shade
+	// deeper just past each curve, as if each stood on a sheet of its own.
+	float past = fract(s);
+	vec3 fill = ramp(h * (1.0 - 0.1 * past));
+	float fillAlpha = smoothstep(0.012, 0.085, vH);
 	float a = fillAlpha + (1.0 - fillAlpha) * line * lineAlpha;
 	vec3 c = mix(fill, lineColour, line * lineAlpha / max(a, 1e-4));
-	// The sheets fade out toward their ends.
-	a *= (1.0 - smoothstep(0.74, 1.0, abs(vX))) * uFade;
+	// Far away it pales into the haze instead of thinning.
+	c = mix(vec3(0.86, 0.85, 0.97), c, vFaint);
+	a *= vEnd * vEdge;
 	colour = vec4(c * a, a);
 }`;
 
-// The same sheet printed on the paper (--paper and --ink in the styles).
+// The same surface printed on the paper (--paper and --ink in the styles).
 const inkFragment = `#version 300 es
 precision highp float;
-in float vT;
 in float vH;
-in float vX;
-in float vDrop;
-uniform float uFade;
+in vec2 vP;
+in float vEnd;
+in float vEdge;
+in float vFaint;
 uniform float uPx;
 out vec4 colour;
 void main() {
 	vec3 paper = vec3(0.9529, 0.9294, 0.8824), ink = vec3(0.1647, 0.1294, 0.1059);
 	float h = clamp(vH, 0.0, 1.0);
-	// Pixels of the page below the crest, measured square to it.
-	float px = vDrop / max(length(vec2(dFdx(vDrop), dFdy(vDrop))), 1e-6) / uPx;
-	float under = smoothstep(0.0, 1.0, px * uPx);
-	// The curve: a hairline.
-	float line = under * (1.0 - smoothstep(0.7, 1.4, px));
-	// Under it, hatching that reaches further down the higher the curve
-	// stands, so a peak reads as shaded.
-	float across = vX * ${HATCH}.0;
-	float off = abs(fract(across) - 0.5) / max(fwidth(across), 1e-6) / uPx;
-	float reach = 2.0 + 34.0 * h;
-	float hatch = (1.0 - smoothstep(0.2, 0.75, off)) * (1.0 - smoothstep(0.3 * reach, reach, px)) * smoothstep(0.05, 0.25, h);
-	float mark = max(line * 0.92, hatch * 0.4) * uFade;
-	// The sheet hides the curves behind it.
-	float a = under * (1.0 - smoothstep(0.8, 1.0, abs(vX)));
-	colour = vec4(mix(paper, ink, mark) * a, a);
+	// The curves drawn, and pixels of the page to the nearest.
+	float s = (vP.y * 0.5 + 0.5) * ${(SLICES - 1) / INK_EVERY}.0;
+	float w = max(fwidth(s), 1e-6) * uPx;
+	// Where the surface is seen nearly edge on the curves crowd, and are
+	// drawn fainter, so that they shade it without blotting.
+	float line = (1.0 - smoothstep(0.28, 0.62, abs(fract(s + 0.5) - 0.5) / w)) * (1.0 - 0.8 * smoothstep(0.22, 0.5, w));
+	// Across them, fainter lines where the chart stands high, so a peak
+	// reads as shaded.
+	float across = vP.x * ${HATCH}.0;
+	float wide = max(fwidth(across), 1e-6) * uPx;
+	float off = abs(fract(across) - 0.5) / wide;
+	float hatch = (1.0 - smoothstep(0.2, 0.75, off)) * smoothstep(0.04, 0.32, h) * (1.0 - 0.8 * smoothstep(0.22, 0.5, wide));
+	float mark = max(line * 0.92, hatch * 0.4) * vFaint * vEdge;
+	// The surface hides what lies behind it.
+	colour = vec4(mix(paper, ink, mark) * vEnd, vEnd);
 }`;
 
 // One triangle over the whole target, for the blur.
@@ -369,10 +413,11 @@ const perspective = (aspect: number, at: number, near = 0.1, far = 100) => {
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const narrow = matchMedia("(max-width: 959.98px)");
+const root = document.documentElement;
 const start = performance.now();
 const now = () => (performance.now() - start) / 1000;
 
-// What the person is doing, shared by every field on the page.
+// What the person is doing.
 const page = {
 	// The shape shown, the way the last step went and when it was taken. A
 	// page without sentences names its own shape (data-chart).
@@ -390,12 +435,10 @@ const page = {
 	there: false,
 	moved: -Infinity,
 	touch: false,
-	// A push from scrolling, taken up by each field's camera.
+	// A push from scrolling.
 	push: 0,
 	pushes: 0,
 };
-// A step or a moving pointer keeps the fields drawing at the screen's rate.
-const busy = () => now() - Math.max(page.stepped, page.moved) < 2.5;
 
 const point = (x: number, y: number, touch: boolean) => {
 	if (page.there) page.travelled += Math.hypot(x - page.x, y - page.y);
@@ -409,7 +452,7 @@ addEventListener("pointermove", (event) => point(event.clientX, event.clientY, e
 // A finger's pointer events stop once the browser takes the gesture for a
 // scroll; its touch events go on.
 addEventListener("touchmove", (event) => point(event.touches[0].clientX, event.touches[0].clientY, true), { passive: true });
-document.documentElement.addEventListener("pointerleave", () => (page.there = false));
+root.addEventListener("pointerleave", () => (page.there = false));
 document.addEventListener("deck:step", (event) => {
 	const { to, by } = (event as CustomEvent<{ to: number; by: number }>).detail;
 	page.slide = ((to % SHAPES) + SHAPES) % SHAPES;
@@ -449,6 +492,7 @@ const program = (gl: WebGL2RenderingContext, vertex: string, fragment: string) =
 // A target to draw into off screen.
 const target = (gl: WebGL2RenderingContext, width: number, height: number) => {
 	const texture = gl.createTexture();
+	gl.activeTexture(gl.TEXTURE0);
 	gl.bindTexture(gl.TEXTURE_2D, texture);
 	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -472,13 +516,242 @@ const target = (gl: WebGL2RenderingContext, width: number, height: number) => {
 };
 type Target = ReturnType<typeof target>;
 
-// Each curve's place in depth, -1 the farthest and 1 the nearest, and how
-// strongly it is drawn: fainter far away, and fading out at the very front.
+// Each curve's place in depth: -1 the farthest and 1 the nearest, as a page
+// starts.
 const depths = Float32Array.from({ length: SLICES }, (_, k) => (k / (SLICES - 1)) * 2 - 1);
-const fades = Float32Array.from(depths, (z) => {
-	const u = z * 0.5 + 0.5;
-	return (0.5 + 0.5 * u) * Math.min(1, u / 0.08) * Math.min(1, (1 - u) / 0.14);
+
+// The shape: every curve heads for one sentence's shape, and holds a weight
+// for each shape that springs toward it. A step sends a wave through the
+// stack, and a curve takes the new shape when the wave reaches it, so the
+// change flows from one end to the other. It starts flat, and the first wave
+// raises the shape.
+const goals = new Uint8Array(SLICES).fill(SHAPES);
+const weights = new Float32Array(SLICES * SHAPES);
+const speeds = new Float32Array(SLICES * SHAPES);
+let steps = page.steps;
+let sweep = 0;
+let flare = 0;
+// How far the whole chart leans toward each shape, for a hovered arrow or
+// tick, and every curve's weights with the lean taken in, a row for each
+// shape, as the shaders read them.
+const lean = new Float32Array(SHAPES);
+const leaning = new Float32Array(SHAPES);
+const mixed = new Float32Array(SHAPES * SLICES);
+// The camera's rise and distance, sprung toward the sentence's pose.
+const camera = { rise: POSES[page.slide][0], reach: POSES[page.slide][1], rising: 0, reaching: 0 };
+let pushes = page.pushes;
+// The turn: how far round the camera stands, how fast it is going and which
+// way it goes by itself; whether it is held, and where the pointer and the
+// turn were when it was taken hold of. A page come to from another of the
+// site's takes up that page's turn (carry.ts).
+const spin = { angle: kept?.spin?.[0] ?? START, rate: 0, way: kept?.spin?.[1] ?? 1, was: 0, held: false, grip: 0, from: 0 };
+spin.was = spin.angle;
+carry(() => ({ spin: [Number((spin.angle % (2 * Math.PI)).toFixed(4)), spin.way] }));
+// The pointer on the chart: where, on the plane through the chart's middle
+// that faces the camera, in the chart's own measure, and how far around it
+// the lift reaches; how far it lifts the curves, how much it is moving, from
+// 0 to 1, and how far it turns and raises the camera; each with the speed
+// it is changing at, where it is sprung.
+const touch = { x: 0, y: 0, dx: 0, dy: 0, near: 0, lift: 0, lifting: 0, stir: 0, turn: 0, turning: 0, rise: 0, rising: 0 };
+let travelled = page.travelled;
+
+// A step, a moving pointer or a held chart keeps the fields drawing at the
+// screen's rate.
+const busy = () => spin.held || now() - Math.max(page.stepped, page.moved) < 2.5;
+
+// The shape as it stands once a step is over.
+const settle = () => {
+	goals.fill(page.slide);
+	weights.fill(0);
+	speeds.fill(0);
+	for (let k = 0; k < SLICES; k++) weights[k * SHAPES + page.slide] = 1;
+	steps = page.steps;
+	sweep = 1;
+	flare = 0;
+	lean.fill(0);
+	leaning.fill(0);
+	[camera.rise, camera.reach] = POSES[page.slide];
+	camera.rising = camera.reaching = 0;
+};
+
+const advance = (seconds: number, dt: number) => {
+	if (steps !== page.steps) {
+		steps = page.steps;
+		sweep = 0;
+		flare = 1;
+		// The camera pushes in as the chart swings on.
+		camera.reaching -= 0.55;
+		spin.rate += page.by * KICK;
+	}
+	if (pushes !== page.pushes) {
+		pushes = page.pushes;
+		spin.rate += page.push * 0.006;
+		camera.rising += Math.abs(page.push) * 0.0004;
+	}
+	sweep = Math.min(1, sweep + dt / SWEEP);
+	flare *= Math.exp(-dt / 0.7);
+	for (let k = 0; k < SLICES; k++) {
+		const u = depths[k] * 0.5 + 0.5;
+		// Forward, the wave runs from the front of the chart to the back.
+		if ((page.by > 0 ? 1 - u : u) <= sweep) goals[k] = page.slide;
+		for (let i = 0; i < SHAPES; i++) {
+			const n = k * SHAPES + i;
+			const goal = goals[k] === i ? 1 : 0;
+			if (weights[n] === goal && speeds[n] === 0) continue;
+			// A shape rises with a little spring in it and falls without.
+			[weights[n], speeds[n]] = spring(weights[n], speeds[n], goal, 34, goal > weights[n] ? 0.62 : 1, dt);
+			if (Math.abs(weights[n] - goal) < 1e-4 && Math.abs(speeds[n]) < 1e-4) {
+				weights[n] = goal;
+				speeds[n] = 0;
+			}
+		}
+	}
+	// What the pointer does starts and stops slowly, on springs with no
+	// bounce in them: the lean of a hovered arrow or tick, and the camera
+	// turning and rising a little with the pointer.
+	for (let i = 0; i < SHAPES; i++) [lean[i], leaning[i]] = spring(lean[i], leaning[i], page.hint === i && i !== page.slide ? LEAN : 0, 16, 1, dt);
+	const mouse = page.there && !page.touch;
+	[touch.turn, touch.turning] = spring(touch.turn, touch.turning, mouse && !spin.held ? (page.x / innerWidth - 0.5) * -0.22 : touch.turn, 9, 1, dt);
+	[touch.rise, touch.rising] = spring(touch.rise, touch.rising, mouse ? (page.y / innerHeight - 0.5) * 0.08 : 0, 9, 1, dt);
+	const [rise, reach] = POSES[page.slide];
+	[camera.rise, camera.rising] = spring(camera.rise, camera.rising, rise + 0.02 * Math.sin(seconds / 4.6), 11, 0.8, dt);
+	[camera.reach, camera.reaching] = spring(camera.reach, camera.reaching, reach, 16, 0.75, dt);
+	// Held, the turn is the hand's; let go, it runs on and eases to its own
+	// pace.
+	if (!spin.held) {
+		spin.rate += (spin.way * TURN - spin.rate) * ease(dt, 0.9);
+		spin.angle += spin.rate * dt;
+	}
+};
+// The speed of a turn made by hand, read off it frame by frame and smoothed.
+const follow = (dt: number) => {
+	if (spin.held && dt > 0) spin.rate += (clamp((spin.angle - spin.was) / Math.max(dt, 1 / 240), -THROW, THROW) - spin.rate) * ease(dt, 0.1);
+	spin.was = spin.angle;
+};
+
+// One canvas the chart is drawn on.
+type Field = {
+	shown: boolean;
+	// Finds where the field is on the screen.
+	place: () => void;
+	holds: (x: number, y: number) => boolean;
+	// Its box, its width over its height, the height in the chart's measure
+	// that half of it shows at the chart's middle, and where that middle
+	// stands in it, from -1 at the foot to 1 at the top.
+	plane: () => { box: DOMRect; aspect: number; half: number; mid: number };
+	draw: (seconds: number) => void;
+};
+const fields: Field[] = [];
+
+// Where the pointer is on the chart, read on the field it is over. The lift
+// glides after it; with nothing lifted yet, it starts under the pointer.
+const aim = (dt: number) => {
+	const step = Math.min(dt, 0.05);
+	const recent = page.there && now() - page.moved < (page.touch ? 1.2 : 6);
+	const under = recent ? fields.find((field) => field.shown && field.holds(page.x, page.y)) : undefined;
+	if (under) {
+		const { box, aspect, half, mid } = under.plane();
+		const x = (((page.x - box.left) / box.width) * 2 - 1) * half * aspect;
+		const y = (1 - ((page.y - box.top) / box.height) * 2 - mid) * half;
+		touch.near = 0.19 * half;
+		if (touch.lift < 0.004) {
+			touch.x = x;
+			touch.y = y;
+			touch.dx = touch.dy = 0;
+		} else {
+			[touch.x, touch.dx] = spring(touch.x, touch.dx, x, 34, 1, step);
+			[touch.y, touch.dy] = spring(touch.y, touch.dy, y, 34, 1, step);
+		}
+	}
+	// It lifts a little more while the pointer moves and eases off when it
+	// rests. How much the pointer is moving is taken frame by frame and
+	// smoothed, so that no single move of it shows.
+	const speed = dt > 0 ? (page.travelled - travelled) / Math.max(dt, 1 / 240) : 0;
+	travelled = page.travelled;
+	touch.stir += (Math.min(1, speed / 1200) - touch.stir) * ease(step, 0.5);
+	[touch.lift, touch.lifting] = spring(touch.lift, touch.lifting, under ? 0.11 + 0.07 * touch.stir : 0, 12, 1, step);
+};
+
+// Every curve's weights as the shaders read them.
+const blend = () => {
+	const rest = 1 - lean.reduce((sum, part) => sum + part, 0);
+	for (let k = 0; k < SLICES; k++) for (let i = 0; i < SHAPES; i++) mixed[i * SLICES + k] = weights[k * SHAPES + i] * rest + lean[i];
+};
+
+let frame = 0;
+let last = -Infinity;
+const show = (seconds: number) => {
+	blend();
+	for (const field of fields) if (field.shown) field.draw(seconds);
+};
+const loop = (time: number) => {
+	frame = requestAnimationFrame(loop);
+	if (!busy() && time - last < 1000 / 30 - 4) return;
+	const dt = Math.min((time - last) / 1000, 0.05);
+	last = time;
+	const seconds = now();
+	for (const field of fields) if (field.shown) field.place();
+	// Springs in two halves, to stay steady at 30 frames a second.
+	advance(seconds, dt / 2);
+	advance(seconds, dt / 2);
+	follow(dt);
+	aim(dt);
+	show(seconds);
+};
+// Still, for less motion: the shape stands as it does once a step is over.
+const once = () => {
+	settle();
+	for (const field of fields) if (field.shown) field.place();
+	show(0);
+};
+const run = () => {
+	cancelAnimationFrame(frame);
+	frame = 0;
+	if (!fields.some((field) => field.shown)) return;
+	if (still.matches) once();
+	else {
+		last = performance.now() - 1000 / 30;
+		frame = requestAnimationFrame(loop);
+	}
+};
+still.addEventListener("change", run);
+// For less motion, a step still changes the shape, at once.
+document.addEventListener("deck:step", () => {
+	if (still.matches) once();
 });
+
+// A mouse's button held down on either chart takes hold of it, wherever
+// there is no text to select and nothing to press, and a drag turns it. The
+// root's class keeps the drag from selecting text on its way.
+addEventListener("pointerdown", (event) => {
+	if (event.pointerType !== "mouse" || event.button !== 0 || !(event.target instanceof Element)) return;
+	if (event.target.closest(`a, button, ${TEXT}`)) return;
+	if (!fields.some((field) => field.shown && field.holds(event.clientX, event.clientY))) return;
+	spin.held = true;
+	spin.grip = event.clientX;
+	spin.from = spin.angle;
+	root.classList.add("is-turning");
+});
+const release = () => {
+	if (!spin.held) return;
+	spin.held = false;
+	// It goes on the way it was thrown.
+	if (Math.abs(spin.rate) > TURN) spin.way = spin.rate < 0 ? -1 : 1;
+	page.moved = now();
+	root.classList.remove("is-turning");
+};
+addEventListener(
+	"pointermove",
+	(event) => {
+		if (!spin.held) return;
+		if (!(event.buttons & 1)) return release();
+		// The near side of the chart goes the way the hand does.
+		spin.angle = spin.from - (event.clientX - spin.grip) * DRAG;
+		if (still.matches) show(0);
+	},
+	{ passive: true },
+);
+for (const type of ["pointerup", "pointercancel", "blur"]) addEventListener(type, release);
 
 const heat = (field: HTMLElement) => {
 	const canvas = field.querySelector<HTMLCanvasElement>("canvas.heat");
@@ -496,15 +769,17 @@ const heat = (field: HTMLElement) => {
 	let blur: WebGLProgram;
 	let strip: WebGLVertexArrayObject;
 	let empty: WebGLVertexArrayObject;
+	let shapes: WebGLTexture;
 	let small: Target | null = null;
 	let spare: Target | null = null;
 	const where: Record<string, WebGLUniformLocation | null> = {};
 	const build = () => {
 		slices = program(gl, sliceVertex, inked ? inkFragment : sliceFragment);
 		blur = program(gl, fullVertex, blurFragment);
-		for (const name of ["uProj", "uView", "uZ", "uW", "uT", "uTouch", "uAspect", "uWave", "uFade", "uFlare", "uPx"]) where[name] = gl.getUniformLocation(slices, name);
+		for (const name of ["uProj", "uView", "uRow", "uFlip", "uToward", "uShapes", "uT", "uTouch", "uNear", "uAspect", "uWave", "uEnd", "uFlare", "uPx"]) where[name] = gl.getUniformLocation(slices, name);
 		for (const name of ["uTex", "uStep", "uGlow"]) where[name] = gl.getUniformLocation(blur, name);
-		// One curve: a strip of points along it, each at the foot and the crest.
+		// One band of the surface: a strip of points along it, each on the curve
+		// behind it and the curve in front.
 		const points = new Float32Array((PIECES + 1) * 4);
 		for (let i = 0; i <= PIECES; i++) points.set([(i / PIECES) * 2 - 1, 0, (i / PIECES) * 2 - 1, 1], i * 4);
 		strip = gl.createVertexArray();
@@ -516,12 +791,18 @@ const heat = (field: HTMLElement) => {
 		gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 		empty = gl.createVertexArray();
 		gl.bindVertexArray(null);
+		// The curves' weights, read point by point, so never smoothed.
+		shapes = gl.createTexture();
+		gl.activeTexture(gl.TEXTURE1);
+		gl.bindTexture(gl.TEXTURE_2D, shapes);
+		for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
+		for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
 		gl.disable(gl.DEPTH_TEST);
 		gl.clearColor(0, 0, 0, 0);
 		small = spare = null;
 	};
 
-	// Where the stack stands: read from the field's styles when it is sized,
+	// Where the chart stands: read from the field's styles when it is sized,
 	// and measured against the element they name on every frame, since the
 	// page around it can move without the field changing size.
 	let at = 0.57;
@@ -541,115 +822,50 @@ const heat = (field: HTMLElement) => {
 		const top = anchor?.getBoundingClientRect().top;
 		at = top !== undefined && box.height > 0 ? (top - box.top) / box.height + y : y;
 	};
-
-	// The shape: every curve heads for one sentence's shape, and holds a
-	// weight for each shape that springs toward it. A step sends a wave
-	// through the stack, and a curve takes the new shape when the wave
-	// reaches it, so the change flows from one end to the other.
-	// It starts flat, and the first wave raises the shape.
-	const goals = new Uint8Array(SLICES).fill(SHAPES);
-	const weights = new Float32Array(SLICES * SHAPES);
-	const speeds = new Float32Array(SLICES * SHAPES);
-	let steps = page.steps;
-	let sweep = 0;
-	let flare = 0;
-	// How far the whole stack leans toward each shape, for a hovered arrow or
-	// tick, and a curve's weights with the lean taken in.
-	const lean = new Float32Array(SHAPES);
-	const leaning = new Float32Array(SHAPES);
-	const leant = new Float32Array(SHAPES);
-	// The camera, sprung toward the sentence's pose.
-	const camera = { turn: POSES[page.slide][0], rise: POSES[page.slide][1], reach: POSES[page.slide][2], turning: 0, rising: 0, reaching: 0 };
-	let pushes = page.pushes;
-	// The pointer on the field, from -1 to 1 each way and up, how far it lifts
-	// the curves, how much it is moving, from 0 to 1, and how far it turns
-	// the camera; each with the speed it is changing at, where it is sprung.
-	const touch = { x: 0, y: 0, dx: 0, dy: 0, lift: 0, lifting: 0, stir: 0, turn: 0, turning: 0, rise: 0, rising: 0 };
-	let travelled = page.travelled;
-
-	const settle = () => {
-		goals.fill(page.slide);
-		weights.fill(0);
-		speeds.fill(0);
-		for (let k = 0; k < SLICES; k++) weights[k * SHAPES + page.slide] = 1;
-		steps = page.steps;
-		sweep = 1;
-		flare = 0;
-		lean.fill(0);
-		leaning.fill(0);
-		[camera.turn, camera.rise, camera.reach] = POSES[page.slide];
-		camera.turning = camera.rising = camera.reaching = 0;
+	// Far enough to see the chart across the field.
+	const plane = () => {
+		const aspect = canvas.width / Math.max(canvas.height, 1);
+		return { box, aspect, half: (VIEW / (2 * Math.max(aspect, 0.55))) * camera.reach * zoom, mid: 1 - 2 * at };
 	};
 
-	const advance = (seconds: number, dt: number) => {
-		if (steps !== page.steps) {
-			steps = page.steps;
-			sweep = 0;
-			flare = 1;
-			// The camera pushes in as it swings round.
-			camera.reaching -= 0.55;
-		}
-		if (pushes !== page.pushes) {
-			pushes = page.pushes;
-			camera.turning += page.push * 0.0016;
-			camera.rising += Math.abs(page.push) * 0.0004;
-		}
-		sweep = Math.min(1, sweep + dt / SWEEP);
-		flare *= Math.exp(-dt / 0.7);
-		for (let k = 0; k < SLICES; k++) {
-			const u = depths[k] * 0.5 + 0.5;
-			// Forward, the wave runs from the front of the stack to the back.
-			if ((page.by > 0 ? 1 - u : u) <= sweep) goals[k] = page.slide;
-			for (let i = 0; i < SHAPES; i++) {
-				const n = k * SHAPES + i;
-				const goal = goals[k] === i ? 1 : 0;
-				if (weights[n] === goal && speeds[n] === 0) continue;
-				// A shape rises with a little spring in it and falls without.
-				[weights[n], speeds[n]] = spring(weights[n], speeds[n], goal, 34, goal > weights[n] ? 0.62 : 1, dt);
-				if (Math.abs(weights[n] - goal) < 1e-4 && Math.abs(speeds[n]) < 1e-4) {
-					weights[n] = goal;
-					speeds[n] = 0;
-				}
-			}
-		}
-		// What the pointer does starts and stops slowly, on springs with no
-		// bounce in them. The lean of a hovered arrow or tick:
-		for (let i = 0; i < SHAPES; i++) [lean[i], leaning[i]] = spring(lean[i], leaning[i], page.hint === i && i !== page.slide ? LEAN : 0, 16, 1, dt);
-		// and the pointer turning the stack a little. A page that scrolls
-		// turns it with the scroll.
-		const mouse = page.there && !page.touch;
-		[touch.turn, touch.turning] = spring(touch.turn, touch.turning, mouse ? (page.x / innerWidth - 0.5) * -0.22 : 0, 9, 1, dt);
-		[touch.rise, touch.rising] = spring(touch.rise, touch.rising, mouse ? (page.y / innerHeight - 0.5) * 0.08 : 0, 9, 1, dt);
-		const [turn, rise, reach] = POSES[page.slide];
-		const sway = 0.15 * Math.sin(seconds / 4.6) + 0.05 * Math.sin(seconds / 2.9 + 1);
-		const scrolled = Math.sin((scrollY / Math.max(innerHeight, 1)) * 1.6) * 0.22;
-		[camera.turn, camera.turning] = spring(camera.turn, camera.turning, turn + sway + scrolled, 11, 0.8, dt);
-		[camera.rise, camera.rising] = spring(camera.rise, camera.rising, rise + 0.02 * Math.sin(seconds / 4.6), 11, 0.8, dt);
-		[camera.reach, camera.reaching] = spring(camera.reach, camera.reaching, reach, 16, 0.75, dt);
-	};
-
-	// Draws every curve, from the farthest to the nearest.
-	const drawSlices = (seconds: number, proj: Float32Array, view: Float32Array) => {
+	// Draws the surface band by band, the farthest first, since it is not
+	// opaque and nothing sorts it for us: bands from both ends of the chart
+	// toward the camera's own, and each band from both of its ends toward the
+	// camera, so nothing is ever drawn before what lies behind it, from
+	// whichever side it is seen.
+	const drawChart = (seconds: number, proj: Float32Array, view: Float32Array, eye: Vec3, turn: number) => {
+		const { aspect, half, mid } = plane();
 		gl.useProgram(slices);
 		gl.bindVertexArray(strip);
+		gl.activeTexture(gl.TEXTURE1);
+		gl.bindTexture(gl.TEXTURE_2D, shapes);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, SLICES, SHAPES, 0, gl.RED, gl.FLOAT, mixed);
+		gl.uniform1i(where.uShapes, 1);
 		gl.uniformMatrix4fv(where.uProj, false, proj);
 		gl.uniformMatrix4fv(where.uView, false, view);
+		gl.uniform2f(where.uToward, Math.sin(turn), Math.cos(turn));
 		gl.uniform1f(where.uT, seconds);
-		gl.uniform3f(where.uTouch, touch.x, touch.y, touch.lift);
-		gl.uniform1f(where.uAspect, canvas.width / canvas.height);
+		gl.uniform3f(where.uTouch, touch.x / (half * aspect), mid + touch.y / half, touch.lift);
+		gl.uniform1f(where.uNear, (touch.near || 0.19 * half) / half);
+		gl.uniform1f(where.uAspect, aspect);
 		gl.uniform2f(where.uWave, page.by > 0 ? 1 - sweep : sweep, Math.sin(Math.PI * sweep));
+		gl.uniform1f(where.uEnd, inked ? 0.8 : 0.74);
 		gl.uniform1f(where.uFlare, flare);
 		gl.uniform1f(where.uPx, canvas.width / Math.max(field.clientWidth, 1));
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-		const kept = 1 - lean.reduce((sum, part) => sum + part, 0);
-		for (let k = 0; k < SLICES; k += inked ? INK_EVERY : 1) {
-			gl.uniform1f(where.uZ, depths[k]);
-			gl.uniform1f(where.uFade, fades[k]);
-			for (let i = 0; i < SHAPES; i++) leant[i] = weights[k * SHAPES + i] * kept + lean[i];
-			gl.uniform1fv(where.uW, leant);
-			gl.drawArrays(gl.TRIANGLE_STRIP, 0, (PIECES + 1) * 2);
-		}
+		// The band and the piece the camera stands over, or the end nearest it.
+		const own = clamp(Math.round(((eye[2] / DEEP) * 0.5 + 0.5) * (SLICES - 1)), 0, SLICES - 1);
+		const piece = clamp(Math.round(((eye[0] / WIDE) * 0.5 + 0.5) * PIECES), 0, PIECES);
+		const band = (k: number) => {
+			gl.uniform2f(where.uRow, depths[k], depths[k + 1]);
+			gl.uniform1f(where.uFlip, 1);
+			if (piece > 0) gl.drawArrays(gl.TRIANGLE_STRIP, 0, (piece + 1) * 2);
+			gl.uniform1f(where.uFlip, -1);
+			if (piece < PIECES) gl.drawArrays(gl.TRIANGLE_STRIP, 0, (PIECES - piece + 1) * 2);
+		};
+		for (let k = 0; k < own; k++) band(k);
+		for (let k = SLICES - 2; k >= own; k--) band(k);
 	};
 
 	const pass = (from: Target, step: [number, number], glow: number) => {
@@ -663,48 +879,23 @@ const heat = (field: HTMLElement) => {
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	};
 
-	const draw = (seconds: number, dt: number) => {
+	const draw = (seconds: number) => {
 		if (gl.isContextLost() || !canvas.width) return;
-		// The camera: far enough to see the stack across the field.
-		const aspect = canvas.width / canvas.height;
+		const { aspect, half } = plane();
 		const lens = perspective(aspect, at);
-		const distance = ((VIEW / (2 * Math.tan(FOV / 2) * Math.max(aspect, 0.55))) * camera.reach) * zoom;
-		const turn = clamp((camera.turn + touch.turn) * (inked ? LEVEL : 1), -0.85, 0.85);
+		const distance = half / Math.tan(FOV / 2);
+		// A page that scrolls turns the chart a little with the scroll.
+		const turn = spin.angle + touch.turn + Math.sin((scrollY / Math.max(innerHeight, 1)) * 1.6) * 0.22;
 		const rise = clamp(camera.rise + touch.rise, 0.2, 0.75);
 		const middle: Vec3 = [0, 0.3 * LIFT, 0];
 		const eye: Vec3 = [Math.sin(turn) * Math.cos(rise) * distance, middle[1] + Math.sin(rise) * distance, Math.cos(turn) * Math.cos(rise) * distance];
 		const view = lookAt(eye, middle);
-		// No spring is stepped further than this at once.
-		const step = Math.min(dt, 0.05);
-
-		// Where the pointer is on the field. The lift glides after it; with
-		// nothing lifted yet, it starts under the pointer.
-		const over = page.there && now() - page.moved < (page.touch ? 1.2 : 6) && box.width > 0;
-		if (over) {
-			const px = ((page.x - box.left) / box.width) * 2 - 1;
-			const py = 1 - ((page.y - box.top) / box.height) * 2;
-			if (touch.lift < 0.004) {
-				touch.x = px;
-				touch.y = py;
-				touch.dx = touch.dy = 0;
-			} else {
-				[touch.x, touch.dx] = spring(touch.x, touch.dx, px, 34, 1, step);
-				[touch.y, touch.dy] = spring(touch.y, touch.dy, py, 34, 1, step);
-			}
-		}
-		// It lifts a little more while the pointer moves and eases off when it
-		// rests. How much the pointer is moving is taken frame by frame and
-		// smoothed, so that no single move of it shows.
-		const speed = dt > 0 ? (page.travelled - travelled) / Math.max(dt, 1 / 240) : 0;
-		travelled = page.travelled;
-		touch.stir += (Math.min(1, speed / 1200) - touch.stir) * ease(step, 0.5);
-		[touch.lift, touch.lifting] = spring(touch.lift, touch.lifting, over ? 0.11 + 0.07 * touch.stir : 0, 12, 1, step);
 
 		if (inked) {
 			gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 			gl.viewport(0, 0, canvas.width, canvas.height);
 			gl.clear(gl.COLOR_BUFFER_BIT);
-			drawSlices(seconds, lens, view);
+			drawChart(seconds, lens, view, eye, turn);
 			return;
 		}
 		const w = Math.max(1, Math.round(canvas.width / 4));
@@ -720,7 +911,7 @@ const heat = (field: HTMLElement) => {
 		gl.bindFramebuffer(gl.FRAMEBUFFER, small.buffer);
 		gl.viewport(0, 0, w, h);
 		gl.clear(gl.COLOR_BUFFER_BIT);
-		drawSlices(seconds, lens, view);
+		drawChart(seconds, lens, view, eye, turn);
 		gl.bindFramebuffer(gl.FRAMEBUFFER, spare!.buffer);
 		gl.disable(gl.BLEND);
 		pass(small, [1.6 / w, 0], 0);
@@ -730,53 +921,34 @@ const heat = (field: HTMLElement) => {
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 		pass(spare!, [0, 1.6 / h], 0.5 + 0.3 * flare);
-		drawSlices(seconds, lens, view);
+		drawChart(seconds, lens, view, eye, turn);
 	};
 
-	let frame = 0;
-	let last = -Infinity;
-	let shown = false;
-	const loop = (time: number) => {
-		frame = requestAnimationFrame(loop);
-		if (!busy() && time - last < 1000 / 30 - 4) return;
-		const dt = Math.min((time - last) / 1000, 0.05);
-		last = time;
-		const seconds = now();
-		place();
-		// Springs in two halves, to stay steady at 30 frames a second.
-		advance(seconds, dt / 2);
-		advance(seconds, dt / 2);
-		draw(seconds, dt);
-	};
-	const once = () => {
-		settle();
-		place();
-		draw(0, 1);
-	};
-	const run = () => {
-		cancelAnimationFrame(frame);
-		frame = 0;
-		if (!shown || gl.isContextLost()) return;
-		if (still.matches) once();
-		else {
-			last = performance.now() - 1000 / 30;
-			frame = requestAnimationFrame(loop);
-		}
+	const self: Field = {
+		shown: false,
+		place,
+		holds: (x, y) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom,
+		plane,
+		draw,
 	};
 
 	const fit = () => {
 		if (!field.clientWidth || !field.clientHeight) return;
 		// No more than twice the field's size, and on a phone or a tablet,
 		// where the field is the whole screen, no more points than it can
-		// draw sixty-four sheets over at the screen's rate.
+		// draw the chart over at the screen's rate.
 		const most = narrow.matches ? Math.sqrt(PIXELS / (field.clientWidth * field.clientHeight)) : 2;
 		const dpr = Math.min(devicePixelRatio || 1, 2, most);
 		canvas.width = Math.max(1, Math.round(field.clientWidth * dpr));
 		canvas.height = Math.max(1, Math.round(field.clientHeight * dpr));
 		read();
 		place();
+		if (!self.shown) return;
 		if (still.matches) once();
-		else draw(now(), 0);
+		else {
+			blend();
+			draw(now());
+		}
 	};
 
 	try {
@@ -785,25 +957,26 @@ const heat = (field: HTMLElement) => {
 		field.classList.add("no-heat");
 		return;
 	}
+	// The print before the field it may lie over.
+	if (inked) fields.unshift(self);
+	else fields.push(self);
+	let seen = false;
 	canvas.addEventListener("webglcontextlost", (event) => {
 		event.preventDefault();
-		cancelAnimationFrame(frame);
+		self.shown = false;
+		run();
 	});
 	canvas.addEventListener("webglcontextrestored", () => {
 		build();
+		self.shown = seen;
 		fit();
 		run();
 	});
 	new ResizeObserver(fit).observe(field);
 	new IntersectionObserver(([entry]) => {
-		shown = entry.isIntersecting;
+		self.shown = seen = entry.isIntersecting;
 		run();
 	}).observe(field);
-	still.addEventListener("change", run);
-	// For less motion, a step still changes the shape, at once.
-	document.addEventListener("deck:step", () => {
-		if (still.matches && shown) once();
-	});
 	document.fonts.ready.then(() => {
 		read();
 		run();

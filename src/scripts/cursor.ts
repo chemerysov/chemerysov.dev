@@ -9,11 +9,11 @@
 // name is. The stylesheet draws them; this places them.
 //
 // A change of page keeps them: the page left hands the pointer's place to the
-// next in the window's name, which cursor-first.js reads and empties before
-// that page is first drawn, so the cursors stand under the pointer from its
-// first frame, and the styles draw them over the change of page, apart from
-// it.
+// next (carry.ts), and carry-first.js puts the cursors under it before that
+// page is first drawn, so they stand under the pointer from its first frame,
+// and the styles draw them over the change of page, apart from it.
 
+import { carry } from "./carry";
 import { spring } from "./spring";
 
 const wide = matchMedia("(min-width: 960px)");
@@ -27,7 +27,7 @@ const NONE: Reading = { kind: "none", target: null };
 const same = (a: Reading, b: Reading) => a.kind === b.kind && a.target === b.target;
 
 // Reading text only: over the name's large letters the cursors stay open.
-const TEXT = ".l, .say, .what, .intro-fin, .intro-tech, .side-top span, .count, .missing-text, .fine-head, .fine p";
+export const TEXT = ".l, .say, .what, .intro-fin, .intro-tech, .side-top span, .count, .missing-text, .fine-head, .fine p";
 // A reading has to hold this long, in milliseconds, before the cursors take
 // it, so that a gap crossed in passing changes nothing.
 const HOLD = 50;
@@ -201,16 +201,9 @@ const again = () => {
 	wake();
 };
 
-// From one page of the site to the next the pointer's place goes along.
-// It is written as a link to another page of the site is followed: by the
-// time the page is swapped the window's name has already gone ahead.
-addEventListener("click", (event) => {
-	const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
-	if (!link || !pointer.there || link.origin !== location.origin || link.target || link.hasAttribute("download") || /\.\w+$/.test(link.pathname)) return;
-	if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-	// With the time, which cursor-first.js checks.
-	window.name = `cursor ${Math.round(pointer.x)} ${Math.round(pointer.y)} ${Date.now()}`;
-});
+// From one page of the site to the next the pointer's place goes along
+// (carry.ts); carry-first.js has put it on the root before the first frame.
+carry(() => (pointer.there ? { cursor: [Math.round(pointer.x), Math.round(pointer.y)] } : {}));
 const kept = [root.style.getPropertyValue("--cursor-x"), root.style.getPropertyValue("--cursor-y")].map(parseFloat);
 if (root.classList.contains("cursor-there") && kept.every(Number.isFinite)) at(kept[0], kept[1], document.elementFromPoint(kept[0], kept[1]));
 // While one page is drawn over the other, everything under the pointer reads

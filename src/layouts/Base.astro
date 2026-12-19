@@ -5,7 +5,7 @@ import "@fontsource-variable/figtree/wght.css";
 import "../styles/site.css";
 import { person } from "../data/cv";
 // Served as it is, from a file of its own, so that it can run before the first frame.
-import cursorFirst from "../scripts/cursor-first.js?url";
+import carryFirst from "../scripts/carry-first.js?url";
 
 interface Props {
 	title: string;
@@ -41,7 +41,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<script is:inline src={cursorFirst}></script>
+		<script is:inline src={carryFirst}></script>
 	</head>
 	<body>
 		<slot />

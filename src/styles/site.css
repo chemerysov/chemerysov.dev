@@ -45,6 +45,14 @@
 	background-color: var(--select);
 	color: var(--select-ink);
 }
+/* While the chart is held and turned (scripts/heat.ts) the drag selects no
+   text on its way; where the system's cursor shows, it closes its hand. */
+.is-turning,
+.is-turning * {
+	-webkit-user-select: none;
+	user-select: none;
+	cursor: grabbing;
+}
 
 *,
 *::before,
@@ -1541,7 +1549,7 @@ html.is-fit {
 		/* The cursors are no part of either page's picture: each layer goes
 		   over the change by itself. Until the pointer moves it is the
 		   leaving page's still copy, which is exactly what was there; from
-		   then on the arriving page's own, live, which scripts/cursor-first.js has
+		   then on the arriving page's own, live, which scripts/carry-first.js has
 		   put under the pointer before the first frame. Playwright's WebKit
 		   paints no live layer while pages change, only the still copy. */
 		.cursor-fin {
@@ -1850,7 +1858,7 @@ html.is-fit {
 	opacity: 1;
 }
 /* Where they stand until the script places them: at the pointer's place on
-   the page left, if that page handed one on (scripts/cursor-first.js). */
+   the page left, if that page handed one on (scripts/carry-first.js). */
 .reticle,
 .drop-dot {
 	translate: var(--cursor-x, 0) var(--cursor-y, 0);
