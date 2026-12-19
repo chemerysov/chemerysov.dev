@@ -424,10 +424,11 @@ button {
 	--heat-anchor: none;
 	--heat-y: var(--plate-at, 0.5);
 	--heat-zoom: 1.34;
-	/* It fades into the paper on every side, with no edge. */
-	-webkit-mask-image: linear-gradient(90deg, #0000, #000 16%, #000 86%, #0000), linear-gradient(#0000, #000 12%, #000 80%, #0000);
+	/* It fades into the paper on every side, with no edge, and early at its
+	   foot, where what it is called comes up. */
+	-webkit-mask-image: linear-gradient(90deg, #0000, #000 16%, #000 86%, #0000), linear-gradient(#0000, #000 12%, #000 64%, #0000 92%);
 	-webkit-mask-composite: source-in;
-	mask-image: linear-gradient(90deg, #0000, #000 16%, #000 86%, #0000), linear-gradient(#0000, #000 12%, #000 80%, #0000);
+	mask-image: linear-gradient(90deg, #0000, #000 16%, #000 86%, #0000), linear-gradient(#0000, #000 12%, #000 64%, #0000 92%);
 	mask-composite: intersect;
 }
 .plate-names {
@@ -435,21 +436,35 @@ button {
 	left: var(--plate-note-x, 0);
 	top: var(--plate-note-y, 0);
 	display: grid;
-	font-size: 12px;
+	font-size: 11px;
 	font-style: italic;
 	line-height: 1.3;
 	letter-spacing: 0.01em;
 	white-space: nowrap;
 	color: var(--ink-soft);
 }
+/* What the shape is called shows only while the pointer is on the print,
+   coming up from a little below; without a pointer it stays, faint. */
 .plate-names span {
 	grid-area: 1 / 1;
 	opacity: 0;
-	transition: opacity 0.3s ease;
+	translate: 0 5px;
+	transition:
+		opacity 0.3s ease,
+		translate 0.3s ease;
 }
-.plate-names .is-current {
-	opacity: 0.6;
-	transition: opacity 0.6s ease 0.3s;
+.plate.is-read .plate-names .is-current {
+	opacity: 0.7;
+	translate: none;
+	transition:
+		opacity 0.5s ease 0.1s,
+		translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s;
+}
+@media (hover: none) {
+	.plate-names .is-current {
+		opacity: 0.45;
+		translate: none;
+	}
 }
 
 /* The legal notice's hidden copy of the home page's sentence, which places
@@ -1516,6 +1531,39 @@ html.is-fit {
 			left: auto;
 			right: 0;
 		}
+		/* The cursors are no part of either page's picture: each layer goes
+		   over the change by itself. Until the pointer moves it is the
+		   leaving page's still copy, which is exactly what was there; from
+		   then on the arriving page's own, live, which scripts/cursor-first.js has
+		   put under the pointer before the first frame. Playwright's WebKit
+		   paints no live layer while pages change, only the still copy. */
+		.cursor-fin {
+			view-transition-name: cursor-fin;
+		}
+		.cursor-tech {
+			view-transition-name: cursor-tech;
+		}
+		::view-transition-group(cursor-fin),
+		::view-transition-group(cursor-tech),
+		::view-transition-new(cursor-fin),
+		::view-transition-new(cursor-tech) {
+			animation: none;
+		}
+		html:not(.cursor-kept)::view-transition-old(cursor-fin),
+		html:not(.cursor-kept)::view-transition-old(cursor-tech),
+		html.cursor-kept::view-transition-new(cursor-fin),
+		html.cursor-kept::view-transition-new(cursor-tech) {
+			display: none;
+		}
+		::view-transition-old(cursor-fin),
+		::view-transition-old(cursor-tech) {
+			animation: none;
+			mix-blend-mode: normal;
+		}
+		::view-transition-new(cursor-fin),
+		::view-transition-new(cursor-tech) {
+			mix-blend-mode: normal;
+		}
 		::view-transition-old(name-first),
 		html:has(.fine)::view-transition-old(name-last) {
 			animation-name: roll-out-up;
@@ -1743,6 +1791,8 @@ html.is-fit {
 .has-cursor * {
 	cursor: none !important;
 }
+/* The layers are there from the first frame, empty until the pointer comes,
+   so that a change of page can carry them (below). */
 .cursor {
 	position: fixed;
 	top: 0;
@@ -1752,14 +1802,10 @@ html.is-fit {
 	overflow: hidden;
 	pointer-events: none;
 }
-.has-cursor .cursor {
-	display: block;
-}
-/* While a page changes to another, its cursors would stand still in the
-   pictures drawn over it, so the system's own shows. */
-html.has-cursor:active-view-transition,
-html.has-cursor:active-view-transition * {
-	cursor: auto;
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+	.cursor {
+		display: block;
+	}
 }
 .cursor-fin {
 	left: 0;
@@ -1795,6 +1841,17 @@ html.has-cursor:active-view-transition * {
 .cursor-there .drop,
 .cursor-there .drop-dot {
 	opacity: 1;
+}
+/* Where they stand until the script places them: at the pointer's place on
+   the page left, if that page handed one on (scripts/cursor-first.js). */
+.reticle,
+.drop-dot {
+	translate: var(--cursor-x, 0) var(--cursor-y, 0);
+}
+.drop {
+	width: 30px;
+	height: 30px;
+	translate: calc(var(--cursor-x, 0px) - 15px) calc(var(--cursor-y, 0px) - 15px);
 }
 
 /* Four ticks round the pointer, --gap from it. A tick is a pixel

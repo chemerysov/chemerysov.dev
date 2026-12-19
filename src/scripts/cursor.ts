@@ -7,6 +7,12 @@
 // with a small dot at the pointer itself. Each is drawn only on its half, so
 // on the seam the cursor is both at once, cut where the halves meet as the
 // name is. The stylesheet draws them; this places them.
+//
+// A change of page keeps them: the page left hands the pointer's place to the
+// next in the window's name, which cursor-first.js reads and empties before
+// that page is first drawn, so the cursors stand under the pointer from its
+// first frame, and the styles draw them over the change of page, apart from
+// it.
 
 import { spring } from "./spring";
 
@@ -69,26 +75,12 @@ const note = (reading: Reading) => {
 	since = performance.now();
 };
 
-let reticle: HTMLElement | undefined;
-let drop: HTMLElement | undefined;
-let dot: HTMLElement | undefined;
-const part = (name: string, ticks = 0) => {
-	const el = document.createElement("div");
-	el.className = name;
-	for (let i = 0; i < ticks; i++) el.append(document.createElement("i"));
-	return el;
-};
-// A layer over one half: it clips what is in it at the seam. The plane inside
-// spans the window, so both cursors are placed from the window's corner.
-const layer = (half: string, ...parts: HTMLElement[]) => {
-	const el = document.createElement("div");
-	el.className = `cursor cursor-${half}`;
-	el.setAttribute("aria-hidden", "true");
-	const plane = part("cursor-plane");
-	plane.append(...parts);
-	el.append(plane);
-	document.body.append(el);
-};
+// Each is in a layer over its half (layouts/Base.astro), which clips it at
+// the seam. The plane inside spans the window, so both are placed from the
+// window's corner.
+const reticle = document.querySelector<HTMLElement>(".cursor .reticle");
+const drop = document.querySelector<HTMLElement>(".cursor .drop");
+const dot = document.querySelector<HTMLElement>(".cursor .drop-dot");
 
 // The drop, sprung toward its place and size.
 const fluid = { x: 0, y: 0, dx: 0, dy: 0, w: DROP, h: DROP, dw: 0, dh: 0, stretch: 0 };
@@ -173,34 +165,32 @@ const wake = () => {
 const suits = () => wide.matches && fine.matches;
 // The system's cursor comes back.
 const stop = () => {
-	root.classList.remove("has-cursor", "cursor-there");
+	root.classList.remove("has-cursor", "cursor-there", "cursor-kept");
 	pointer.there = false;
 };
 
+// The pointer is at a place, over something.
+const at = (x: number, y: number, over: Element | null) => {
+	pointer.x = x;
+	pointer.y = y;
+	pointer.moved = performance.now();
+	// Arriving, the drop starts under the pointer.
+	if (!pointer.there) {
+		fluid.x = x;
+		fluid.y = y;
+		fluid.dx = fluid.dy = 0;
+		pointer.there = true;
+	}
+	note(look(over));
+	root.classList.add("has-cursor", "cursor-there");
+	wake();
+};
 addEventListener(
 	"pointermove",
 	(event) => {
 		if (event.pointerType !== "mouse" || !suits()) return;
-		if (!reticle) {
-			reticle = part("reticle", 4);
-			drop = part("drop liquid");
-			dot = part("drop-dot");
-			layer("fin", reticle);
-			layer("tech", drop, dot);
-		}
-		pointer.x = event.clientX;
-		pointer.y = event.clientY;
-		pointer.moved = performance.now();
-		// Arriving, the drop starts under the pointer.
-		if (!pointer.there) {
-			fluid.x = pointer.x;
-			fluid.y = pointer.y;
-			fluid.dx = fluid.dy = 0;
-			pointer.there = true;
-		}
-		note(look(event.target instanceof Element ? event.target : null));
-		root.classList.add("has-cursor", "cursor-there");
-		wake();
+		root.classList.remove("cursor-kept");
+		at(event.clientX, event.clientY, event.target instanceof Element ? event.target : null);
 	},
 	{ passive: true },
 );
@@ -210,6 +200,24 @@ const again = () => {
 	note(look(document.elementFromPoint(pointer.x, pointer.y)));
 	wake();
 };
+
+// From one page of the site to the next the pointer's place goes along.
+// It is written as a link to another page of the site is followed: by the
+// time the page is swapped the window's name has already gone ahead.
+addEventListener("click", (event) => {
+	const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+	if (!link || !pointer.there || link.origin !== location.origin || link.target || link.hasAttribute("download") || /\.\w+$/.test(link.pathname)) return;
+	if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+	// With the time, which cursor-first.js checks.
+	window.name = `cursor ${Math.round(pointer.x)} ${Math.round(pointer.y)} ${Date.now()}`;
+});
+const kept = [root.style.getPropertyValue("--cursor-x"), root.style.getPropertyValue("--cursor-y")].map(parseFloat);
+if (root.classList.contains("cursor-there") && kept.every(Number.isFinite)) at(kept[0], kept[1], document.elementFromPoint(kept[0], kept[1]));
+// While one page is drawn over the other, everything under the pointer reads
+// as the page itself; once that is over, it is read again.
+addEventListener("pagereveal", (event) => {
+	event.viewTransition?.finished.then(again, again);
+});
 document.addEventListener("deck:step", () => {
 	for (const wait of [80, 500, 1100]) setTimeout(again, wait);
 });
@@ -232,6 +240,3 @@ root.addEventListener("pointerleave", () => {
 	root.classList.remove("cursor-there");
 });
 for (const media of [wide, fine]) media.addEventListener("change", () => suits() || stop());
-// Leaving for another page, the cursors go before the page is pictured for
-// the change, so no still copy of them is drawn over the next.
-addEventListener("pageswap", stop);

@@ -4,6 +4,8 @@ import "@fontsource-variable/newsreader/standard-italic.css";
 import "@fontsource-variable/figtree/wght.css";
 import "../styles/site.css";
 import { person } from "../data/cv";
+// Served as it is, from a file of its own, so that it can run before the first frame.
+import cursorFirst from "../scripts/cursor-first.js?url";
 
 interface Props {
 	title: string;
@@ -39,9 +41,20 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<script is:inline src={cursorFirst}></script>
 	</head>
 	<body>
 		<slot />
+		<!-- The cursors (scripts/cursor.ts), in the page from the start so that a change of page carries them over. -->
+		<div class="cursor cursor-fin" aria-hidden="true">
+			<div class="cursor-plane"><div class="reticle"><i></i><i></i><i></i><i></i></div></div>
+		</div>
+		<div class="cursor cursor-tech" aria-hidden="true">
+			<div class="cursor-plane">
+				<div class="drop liquid"></div>
+				<div class="drop-dot"></div>
+			</div>
+		</div>
 		<script>
 			import "../scripts/page";
 			import "../scripts/glass";

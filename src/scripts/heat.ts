@@ -88,25 +88,32 @@ float g(float x, float m, float s) {
 	float d = (x - m) / s;
 	return exp(-0.5 * d * d);
 }
-// What a share may be worth: the business on its own, a lognormal with a
-// long tail of high values, a shoulder low down for a lawsuit lost and a
-// narrow peak higher up for a takeover bid.
+// Every shape has a third thing it depends on, set out in depth, so that no
+// curve is the one in front of it scaled or shifted. Away from the reader is
+// z = -1.
+//
+// What a share may be worth, by how likely a takeover bid is: the business
+// on its own, a lognormal with a long tail of high values and a shoulder low
+// down for a lawsuit lost, gives way to a narrow peak at the bid's price as
+// the bid grows likelier, further back.
 float value(float x, float z) {
+	float p = smoothstep(0.75, -0.8, z);
 	float a = max((x + 0.86) * 1.6, 0.001);
 	float l = log(a) - 0.1;
-	float alone = 0.98 * exp(-3.0 * l * l) / a * g(z, 0.0, 0.5);
-	float suit = 0.2 * g(x, -0.66, 0.07) * g(z, -0.18, 0.34);
-	float bid = 0.46 * g(x, 0.44, 0.06) * g(z, 0.16, 0.26);
-	return alone + suit + bid;
+	float alone = 0.98 * exp(-3.0 * l * l) / a * (1.0 - 0.8 * p);
+	float suit = 0.2 * g(x, -0.66, 0.07) * (1.0 - p);
+	float bid = (0.04 + 0.86 * p) * g(x, 0.42, 0.065);
+	return (alone + suit + bid) * (1.0 - smoothstep(0.78, 1.0, abs(z)));
 }
-// A venture fund's value over its life, vintage after vintage: down first,
-// then up.
+// A venture fund's value over its life, by quartile: every fund goes down
+// first, the worst, in front, never quite come back, and the best, at the
+// back, come out early and climb.
 float jcurve(float x, float z) {
 	float t = (x + 0.8) / 1.5;
-	float lag = 0.1 * z;
-	float dip = 0.17 * g(t, 0.25 + lag, 0.12);
-	float rise = 0.7 * pow(smoothstep(0.2 + lag, 1.08, t), 1.8);
-	return (0.22 - dip + rise) * (0.5 + 0.5 * g(z, 0.0, 0.62));
+	float q = smoothstep(0.85, -0.85, z);
+	float dip = (0.19 - 0.09 * q) * g(t, 0.32 - 0.1 * q, 0.14);
+	float rise = (0.04 + 0.78 * q * q) * pow(smoothstep(0.42 - 0.24 * q, 1.08, t), 1.7);
+	return (0.24 - dip + rise) * (1.0 - smoothstep(0.82, 1.0, abs(z)));
 }
 // A random walk: where a price may be, certain today and wider with every
 // step ahead.
@@ -115,59 +122,70 @@ float fan(float x, float z) {
 	float s = 0.13 + 0.38 * u * u;
 	return 0.94 * pow(0.13 / s, 0.8) * g(x, -0.22 + 0.3 * u, s);
 }
-// Time on a page: a crowd who glance and leave within seconds, and a smaller
-// one who stay a while over the work.
+// Time on a page, from a phone's visitors in front to a computer's at the
+// back: on a phone nearly all glance and leave within seconds, and the wider
+// the screen the more of them stay a while over the work, and the longer.
 float visits(float x, float z) {
 	float t = (x + 0.72) / 1.44;
-	float glance = 0.85 * g(t, 0.1, 0.055);
-	float linger = 0.42 * g(t, 0.58 + 0.06 * z, 0.17);
-	return (glance + linger) * smoothstep(-0.02, 0.03, t) * (0.6 + 0.4 * g(z, 0.0, 0.6));
+	float d = smoothstep(0.85, -0.85, z);
+	float glance = (0.92 - 0.55 * d) * g(t, 0.09 + 0.03 * d, 0.05 + 0.015 * d);
+	float linger = (0.06 + 0.52 * d) * g(t, 0.42 + 0.3 * d, 0.1 + 0.09 * d);
+	return (glance + linger) * smoothstep(-0.02, 0.03, t) * (1.0 - smoothstep(0.82, 1.0, abs(z)));
 }
-// Retention, cohort after cohort: the share of each month's new users still
-// there, falling fast and then holding, with less to show for the newest.
+// Retention over time, cohort after cohort, the newest in front: the share
+// of each month's new users still there falls fast and then holds, higher
+// for each newer cohort, which has fewer months to show.
 float retention(float x, float z) {
 	float t = (x + 0.36) / 1.12;
 	float u = z * 0.5 + 0.5;
 	float seen = 1.05 - 0.62 * u;
-	float kept = 0.12 + 0.08 * u + (0.8 - 0.08 * u) * exp(-5.5 * max(t, 0.0));
-	return kept * smoothstep(-0.05, 0.0, t) * (1.0 - smoothstep(seen - 0.04, seen, t)) * (0.6 + 0.4 * g(z, 0.0, 0.6));
+	float held = 0.07 + 0.3 * u * u;
+	float kept = held + (0.86 - held) * exp(-(7.5 - 3.5 * u) * max(t, 0.0));
+	return kept * smoothstep(-0.05, 0.0, t) * (1.0 - smoothstep(seen - 0.04, seen, t)) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 }
-// Quality against file size for two codecs: each extra megabyte buys less
-// sharpness, and AV1, in front, gets more from each than H.264 behind it.
+// Video quality against file size, by resolution, the smallest picture in
+// front: it is sharp from the first few megabytes but soon has no more to
+// give, while a larger one needs more before it looks like anything and
+// then passes it. The curves cross.
 float quality(float x, float z) {
-	float t = max((x + 0.72) / 1.44, 0.0);
-	float av1 = 0.62 * (1.0 - exp(-6.0 * t)) * g(z, -0.02, 0.17);
-	float h264 = 0.5 * (1.0 - exp(-3.4 * t)) * g(z, -0.56, 0.17);
-	return (av1 + h264) * smoothstep(0.0, 0.03, t) * (1.0 - smoothstep(1.0, 1.04, t));
+	float t = (x + 0.72) / 1.44;
+	float r = smoothstep(0.85, -0.85, z);
+	float from = 0.02 + 0.3 * r;
+	float q = (0.3 + 0.56 * r) * (1.0 - exp(-(9.0 - 5.5 * r) * max(t - from, 0.0)));
+	return q * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
-// A start-up's runway: cash burnt month by month and lifted twice by a
-// grant, the faster burn in front.
+// A start-up's cash runway by burn rate, the fastest in front, lifted twice
+// by a grant: burning slowly the grants pile up, and burning fast each one
+// only just arrives in time.
 float runway(float x, float z) {
 	float t = (x + 0.78) / 1.5;
-	float lag = 0.07 * z;
-	float cash = 0.34 - (0.62 + 0.12 * z) * t + 0.3 * smoothstep(0.3 + lag, 0.345 + lag, t) + 0.36 * smoothstep(0.62 + lag, 0.665 + lag, t);
-	return max(cash, 0.0) * smoothstep(-0.04, 0.0, t) * (0.55 + 0.45 * g(z, 0.0, 0.6));
+	float burn = 0.62 + 0.34 * z;
+	float cash = 0.34 - burn * t + 0.3 * smoothstep(0.3, 0.345, t) + 0.36 * smoothstep(0.62, 0.665, t);
+	return max(cash, 0.0) * smoothstep(-0.04, 0.0, t) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
-// What a legal claim may pay, for the legal notice: a peak at nothing for a
-// claim that fails, a spread of settlements, and a small peak at the full sum
-// for one won at trial, less likely the further back.
+// What a legal claim may pay, for the legal notice, as trial nears: far
+// from it, at the back, nearly every outcome is a settlement somewhere in
+// the middle; as it nears, those thin out and what is left is nothing, for
+// a claim that fails, or the full sum, for one that is won.
 float claim(float x, float z) {
 	float t = (x + 0.72) / 1.44;
-	float u = z * 0.5 + 0.5;
-	float lose = (0.55 + 0.25 * u) * g(t, 0.03, 0.035);
-	float settle = 0.4 * g(t, 0.38 + 0.05 * z, 0.13);
-	float win = (0.22 + 0.12 * u) * g(t, 0.92, 0.03);
+	float near = smoothstep(-0.8, 0.8, z);
+	float lose = (0.05 + 0.8 * near) * g(t, 0.04, 0.035);
+	float settle = (0.6 - 0.48 * near) * g(t, 0.4 + 0.12 * near, 0.2 - 0.11 * near);
+	float win = (0.02 + 0.5 * near * near) * g(t, 0.92, 0.035);
 	return (lose + settle + win) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 }
-// Diminishing returns: projects ranked by what they return, each further
-// pound of capital finding a weaker one, until what is left is barely worth
-// funding.
+// Diminishing returns to scale, by depth of market: projects ranked by what
+// they return, each further pound of capital finding a weaker one. In a
+// shallow market, in front, the good ones are gone within a few steps; a
+// deep one, at the back, holds up far longer.
 float returns(float x, float z) {
-	float t = (x + 0.72) / 1.44 + 0.03 * z;
+	float t = (x + 0.72) / 1.44;
+	float deep = smoothstep(0.85, -0.85, z);
 	float k = clamp(t, 0.0, 1.0) * 7.0;
 	float s = floor(k) + smoothstep(0.88, 1.0, fract(k));
-	float r = 0.08 + 0.78 * exp(-2.6 * s / 7.0);
-	return r * smoothstep(-0.03, 0.0, t) * (1.0 - smoothstep(1.0, 1.03, t)) * (0.6 + 0.4 * g(z, 0.0, 0.6));
+	float r = 0.06 + 0.62 * exp(-(5.2 - 4.3 * deep) * s / 7.0);
+	return r * smoothstep(-0.03, 0.0, t) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
 float height(float x, float z) {
 	float h = 0.0;

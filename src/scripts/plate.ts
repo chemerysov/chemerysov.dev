@@ -3,8 +3,9 @@
 // the sentences' own labels and from the page's edge to the name, its middle
 // level with the middle of the name, and down to a little under the sentence
 // under the name, or above the first sentence's label where that comes
-// sooner. What the shape shown is called stands
-// as a small note under it, on the baseline of the sentence under the name.
+// sooner. What the shape shown is called is a small note under it, on the
+// baseline of the sentence under the name, shown while the pointer is on the
+// print.
 // The legal notice has one too, measured against a hidden copy of the home
 // page's sentence, so that it stands exactly where the home page's does, down
 // to its first heading. Side by side only, and only where the corner has room.
@@ -67,6 +68,15 @@ if (plate && halves && label && first && intro && note) {
 	for (const el of [halves, first, intro, what]) if (el) sized.observe(el);
 	document.fonts.ready.then(place);
 	place();
+
+	// What the shape is called shows while a mouse's pointer is on the print,
+	// whatever else of the page lies over that corner.
+	const on = (event: PointerEvent) => {
+		const box = plate.getBoundingClientRect();
+		return event.pointerType === "mouse" && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+	};
+	addEventListener("pointermove", (event) => plate.classList.toggle("is-read", on(event)), { passive: true });
+	document.documentElement.addEventListener("pointerleave", () => plate.classList.remove("is-read"));
 
 	const names = [...plate.querySelectorAll<HTMLElement>("[data-shape]")];
 	document.addEventListener("deck:step", (event) => {
