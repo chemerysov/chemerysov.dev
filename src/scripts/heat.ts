@@ -59,7 +59,7 @@ const LEVEL = 0.4;
 const PIXELS = 1.6e6;
 // Where the camera stands for each sentence: turn, rise and distance.
 const POSES: [number, number, number][] = [
-	[-0.36, 0.44, 1],
+	[0.3, 0.5, 1],
 	[0.42, 0.38, 0.96],
 	[-0.2, 0.5, 1.04],
 	[0.48, 0.4, 0.98],
@@ -94,16 +94,18 @@ float g(float x, float m, float s) {
 //
 // What a share may be worth, by how likely a takeover bid is: the business
 // on its own, a lognormal with a long tail of high values and a shoulder low
-// down for a lawsuit lost, gives way to a narrow peak at the bid's price as
-// the bid grows likelier, further back.
+// down for a lawsuit lost, gives way to a peak at the bid's price as the bid
+// grows likelier, further back. The whole stands highest in the middle of
+// its depth and sinks gently toward the front and the back, so nothing ends
+// in a cliff.
 float value(float x, float z) {
-	float p = smoothstep(0.75, -0.8, z);
+	float p = smoothstep(0.6, -0.6, z);
 	float a = max((x + 0.86) * 1.6, 0.001);
 	float l = log(a) - 0.1;
-	float alone = 0.98 * exp(-3.0 * l * l) / a * (1.0 - 0.8 * p);
+	float alone = 0.98 * exp(-3.0 * l * l) / a * (1.0 - 0.75 * p);
 	float suit = 0.2 * g(x, -0.66, 0.07) * (1.0 - p);
-	float bid = (0.04 + 0.86 * p) * g(x, 0.42, 0.065);
-	return (alone + suit + bid) * (1.0 - smoothstep(0.78, 1.0, abs(z)));
+	float bid = (0.03 + 0.62 * p) * g(x, 0.42, 0.075 + 0.02 * p);
+	return 1.4 * (alone + suit + bid) * g(z, -0.08, 0.5);
 }
 // A venture fund's value over its life, by quartile: every fund goes down
 // first, the worst, in front, never quite come back, and the best, at the
