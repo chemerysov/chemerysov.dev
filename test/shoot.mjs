@@ -113,6 +113,13 @@ for (const engine of engines) {
 		const missing = await page.evaluate((width) => document.documentElement.scrollWidth - width, width);
 		if (missing > 0) problems.push(`${engine} ${size} 404: ${missing}px sideways`);
 		await page.screenshot({ path: `${shot}-404.png` });
+		// The legal notice.
+		await page.goto(`${site.url}/legal/`, { waitUntil: "load" });
+		await page.evaluate(() => document.fonts.ready);
+		await page.waitForTimeout(300);
+		const legal = await page.evaluate((width) => document.documentElement.scrollWidth - width, width);
+		if (legal > 0) problems.push(`${engine} ${size} legal: ${legal}px sideways`);
+		await page.screenshot({ path: `${shot}-legal.png` });
 		for (const e of errors) problems.push(`${engine} ${size}: ${e}`);
 		await context.close();
 	}

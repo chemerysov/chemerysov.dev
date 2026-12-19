@@ -38,9 +38,10 @@ if (stage && steps && halves) {
 	// second.
 	const phone = matchMedia("(max-width: 959.98px)");
 	const lowest = () => (phone.matches ? 0 : 1);
-	// The field has a shape for each piece of work; the opening borrows the
-	// third, a distribution widening down the screen from under the name.
-	const shape = (slide: number) => (slide === 0 ? 2 : slide - 1);
+	// The field has a shape for each piece of work, named in the markup; the
+	// opening borrows a distribution widening down the screen from under the
+	// name.
+	const shape = (slide: number) => Number(slides[slide].dataset.shape);
 	let at = lowest();
 	// The sentence leaving stays shown while it goes, then hides.
 	let leaving = 0;

@@ -23,6 +23,11 @@
 // of the field's height, measured from the top of --heat-anchor where one is
 // named (other than none) and from the field's own top otherwise;
 // --heat-zoom draws it smaller.
+//
+// On the paper the same chart is printed a second time (a field with the
+// class plate-field): the same curves at the same moment, in ink. Every other
+// curve is drawn, as a hairline with hatching under it where it stands high,
+// and each hides the curves behind it, as a sheet of paper would. No glow.
 
 import { spring } from "./spring";
 
@@ -41,6 +46,10 @@ const FOV = Math.PI / 6;
 const SWEEP = 0.85;
 // How far a hovered arrow or tick leans the shape toward its own.
 const LEAN = 0.12;
+// On the paper: every which curve is drawn, and how many hatching lines
+// cross half the stack's width.
+const INK_EVERY = 3;
+const HATCH = 26;
 // The most points a field is drawn at below the width of a computer's layout.
 const PIXELS = 1.6e6;
 // Where the camera stands for each sentence: turn, rise and distance.
@@ -187,6 +196,36 @@ void main() {
 	// The sheets fade out toward their ends.
 	a *= (1.0 - smoothstep(0.74, 1.0, abs(vX))) * uFade;
 	colour = vec4(c * a, a);
+}`;
+
+// The same sheet printed on the paper (--paper and --ink in the styles).
+const inkFragment = `#version 300 es
+precision highp float;
+in float vT;
+in float vH;
+in float vX;
+in float vDrop;
+uniform float uFade;
+uniform float uPx;
+out vec4 colour;
+void main() {
+	vec3 paper = vec3(0.9529, 0.9294, 0.8824), ink = vec3(0.1647, 0.1294, 0.1059);
+	float h = clamp(vH, 0.0, 1.0);
+	// Pixels of the page below the crest, measured square to it.
+	float px = vDrop / max(length(vec2(dFdx(vDrop), dFdy(vDrop))), 1e-6) / uPx;
+	float under = smoothstep(0.0, 1.0, px * uPx);
+	// The curve: a hairline.
+	float line = under * (1.0 - smoothstep(0.7, 1.4, px));
+	// Under it, hatching that reaches further down the higher the curve
+	// stands, so a peak reads as shaded.
+	float across = vX * ${HATCH}.0;
+	float off = abs(fract(across) - 0.5) / max(fwidth(across), 1e-6) / uPx;
+	float reach = 2.0 + 34.0 * h;
+	float hatch = (1.0 - smoothstep(0.2, 0.75, off)) * (1.0 - smoothstep(0.3 * reach, reach, px)) * smoothstep(0.05, 0.25, h);
+	float mark = max(line * 0.92, hatch * 0.4) * uFade;
+	// The sheet hides the curves behind it.
+	float a = under * (1.0 - smoothstep(0.8, 1.0, abs(vX)));
+	colour = vec4(mix(paper, ink, mark) * a, a);
 }`;
 
 // One triangle over the whole target, for the blur.
@@ -378,6 +417,8 @@ const fades = Float32Array.from(depths, (z) => {
 const heat = (field: HTMLElement) => {
 	const canvas = field.querySelector<HTMLCanvasElement>("canvas.heat");
 	if (!canvas) return;
+	// The print on the paper.
+	const inked = field.classList.contains("plate-field");
 	const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power" });
 	if (!gl) {
 		field.classList.add("no-heat");
@@ -393,9 +434,9 @@ const heat = (field: HTMLElement) => {
 	let spare: Target | null = null;
 	const where: Record<string, WebGLUniformLocation | null> = {};
 	const build = () => {
-		slices = program(gl, sliceVertex, sliceFragment);
+		slices = program(gl, sliceVertex, inked ? inkFragment : sliceFragment);
 		blur = program(gl, fullVertex, blurFragment);
-		for (const name of ["uProj", "uView", "uZ", "uW", "uT", "uTouch", "uAspect", "uWave", "uFade", "uFlare"]) where[name] = gl.getUniformLocation(slices, name);
+		for (const name of ["uProj", "uView", "uZ", "uW", "uT", "uTouch", "uAspect", "uWave", "uFade", "uFlare", "uPx"]) where[name] = gl.getUniformLocation(slices, name);
 		for (const name of ["uTex", "uStep", "uGlow"]) where[name] = gl.getUniformLocation(blur, name);
 		// One curve: a strip of points along it, each at the foot and the crest.
 		const points = new Float32Array((PIECES + 1) * 4);
@@ -532,10 +573,11 @@ const heat = (field: HTMLElement) => {
 		gl.uniform1f(where.uAspect, canvas.width / canvas.height);
 		gl.uniform2f(where.uWave, page.by > 0 ? 1 - sweep : sweep, Math.sin(Math.PI * sweep));
 		gl.uniform1f(where.uFlare, flare);
+		gl.uniform1f(where.uPx, canvas.width / Math.max(field.clientWidth, 1));
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 		const kept = 1 - lean.reduce((sum, part) => sum + part, 0);
-		for (let k = 0; k < SLICES; k++) {
+		for (let k = 0; k < SLICES; k += inked ? INK_EVERY : 1) {
 			gl.uniform1f(where.uZ, depths[k]);
 			gl.uniform1f(where.uFade, fades[k]);
 			for (let i = 0; i < SHAPES; i++) leant[i] = weights[k * SHAPES + i] * kept + lean[i];
@@ -592,6 +634,13 @@ const heat = (field: HTMLElement) => {
 		touch.stir += (Math.min(1, speed / 1200) - touch.stir) * ease(step, 0.5);
 		[touch.lift, touch.lifting] = spring(touch.lift, touch.lifting, over ? 0.11 + 0.07 * touch.stir : 0, 12, 1, step);
 
+		if (inked) {
+			gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+			gl.viewport(0, 0, canvas.width, canvas.height);
+			gl.clear(gl.COLOR_BUFFER_BIT);
+			drawSlices(seconds, lens, view);
+			return;
+		}
 		const w = Math.max(1, Math.round(canvas.width / 4));
 		const h = Math.max(1, Math.round(canvas.height / 4));
 		if (!small || small.width !== w || small.height !== h) {

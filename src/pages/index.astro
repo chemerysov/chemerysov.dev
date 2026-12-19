@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import Field from "../components/Field.astro";
 import Deck from "../components/Deck.astro";
-import { person, intro } from "../data/cv";
+import { person, intro, lines } from "../data/cv";
 
 const description = `${person.name}: a Wharton graduate in economics and finance who also designs, builds and hosts websites.`;
 const mail = `mailto:${person.email}`;
@@ -14,9 +14,16 @@ const mail = `mailto:${person.email}`;
 			<div class="ground-glass"><Field pane={false} /></div>
 			<p class="side-top fin-top"><span>Finance</span><span>{person.town}, UK</span></p>
 			<p class="side-top tech-top"><span>chemerysov.dev</span><span>Technology</span></p>
+			<figure class="plate" aria-hidden="true">
+				<div class="field plate-field"><canvas class="heat"></canvas></div>
+				<figcaption class="plate-names">
+					{lines.map((line, i) => <span class={i === 0 ? "is-current" : undefined} data-shape={line.shape}>{line.figure}</span>)}
+				</figcaption>
+			</figure>
 			<h1 class="name"><span class="first">{person.first}</span> <span class="last">Chemerysov</span></h1>
 			<p class="intro-line"><span class="intro-fin">{intro.fin}</span> <span class="intro-tech">{intro.tech}</span></p>
 			<Deck />
+			<a class="legal-link" href="/legal/">Legal</a>
 			<nav class="pills tech-links" aria-label="Curriculum vitae and contact">
 				<a class="pill pill-dark liquid" href={person.cv}>Curriculum vitae</a>
 				<a class="pill liquid" href={person.linkedin} target="_blank" rel="noopener">LinkedIn</a>
@@ -26,5 +33,6 @@ const mail = `mailto:${person.email}`;
 	</main>
 	<script>
 		import "../scripts/deck";
+		import "../scripts/plate";
 	</script>
 </Base>

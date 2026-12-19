@@ -7,6 +7,8 @@
 // scripts they follow one another down the page, each in glass of its own.
 // On a phone the sentence that explains the page comes first, as one of them,
 // with the name across its seam; a computer keeps that sentence under the name.
+// The steps name each sentence on a computer and are bare ticks on a phone,
+// where the names stay for screen readers.
 import { lines, intro, person } from "../data/cv";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -14,7 +16,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 <section class="stage" id="stage" aria-roledescription="carousel" aria-label="Work, one sentence at a time">
 	<div class="slab liquid" aria-hidden="true"><i class="slab-end"></i></div>
-	<article class="slide slide-intro" aria-roledescription="slide" aria-label="Introduction">
+	<article class="slide slide-intro" aria-roledescription="slide" aria-label="Introduction" data-shape={intro.shape}>
 		<div class="fin-part">
 			<p class="what"><span>Finance</span><span>{person.town}, UK</span></p>
 			<p class="l">{intro.fin}</p>
@@ -26,7 +28,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 	</article>
 	{
 		lines.map((line, i) => (
-			<article class="slide" aria-roledescription="slide" aria-label={`${i + 1} of ${lines.length}`}>
+			<article class="slide" aria-roledescription="slide" aria-label={`${i + 1} of ${lines.length}`} data-shape={line.shape}>
 				<div class="fin-part">
 					<h2 class="what">
 						<span class="years">{line.years}</span>
@@ -57,18 +59,22 @@ const pad = (n: number) => String(n).padStart(2, "0");
 	<ol class="ticks">
 		<li class="tick-intro"><button class="tick" type="button" aria-label="Introduction"></button></li>
 		{
-			lines.map((line, i) => (
+			lines.map((line) => (
 				<li>
-					<button class="tick" type="button" aria-label={`${i + 1}: ${line.what}`} />
+					<button class="tick" type="button">
+						<span class="tick-name">{line.short}</span>
+					</button>
 				</li>
 			))
 		}
 	</ol>
-	<button class="step prev" type="button" aria-label="Previous sentence">
-		<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
-	</button>
-	<p class="count" aria-hidden="true"><b>{pad(1)}</b> / {pad(lines.length)}</p>
-	<button class="step next" type="button" aria-label="Next sentence">
-		<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
-	</button>
+	<div class="turn">
+		<button class="step prev" type="button" aria-label="Previous sentence">
+			<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+		</button>
+		<p class="count" aria-hidden="true"><b>{pad(1)}</b> / {pad(lines.length)}</p>
+		<button class="step next" type="button" aria-label="Next sentence">
+			<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+		</button>
+	</div>
 </nav>

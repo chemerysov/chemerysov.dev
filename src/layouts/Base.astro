@@ -8,7 +8,8 @@ import { person } from "../data/cv";
 interface Props {
 	title: string;
 	description: string;
-	// Kept out of search results, with no address of its own: the 404.
+	// Kept out of search results: the 404, which has no address of its own,
+	// and the legal notice.
 	noindex?: boolean;
 	// One screen that does not scroll on a phone, set by the styles alone.
 	still?: boolean;

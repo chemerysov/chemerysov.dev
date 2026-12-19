@@ -1,0 +1,58 @@
+---
+// The legal notice, split as the home page is: who answers for the site on
+// the paper, how it is run under the glass. Every statement here is checked
+// against what the site and its server do (nginx.conf, the proxy's Caddyfile
+// and the requests the built pages make); change them together.
+import Base from "../layouts/Base.astro";
+import Field from "../components/Field.astro";
+import { person } from "../data/cv";
+
+const mail = `mailto:${person.email}`;
+---
+
+<Base title={`Legal notice · ${person.name}`} description="Who runs chemerysov.dev, where it is hosted and what it records." noindex>
+	<main class="page">
+		<div class="halves fine">
+			<div class="ground-glass"><Field pane={false} /></div>
+			<p class="side-top fin-top"><span>Finance</span><span>{person.town}, UK</span></p>
+			<p class="side-top tech-top"><span>chemerysov.dev</span><span>Technology</span></p>
+			<div class="fine-fin">
+				<section>
+					<h2 class="fine-head">Responsible</h2>
+					<p>
+						This is the personal website of {person.name}, an individual in {person.town}, United Kingdom: <a href={mail}>{person.email}</a>.
+					</p>
+				</section>
+				<section>
+					<h2 class="fine-head">No advice</h2>
+					<p>
+						Nothing on it is investment advice. The valuation of Rightmove PLC it links to makes no recommendation and carries its own <a
+							href="https://valuation.chemerysov.dev/disclosures/">disclosures</a
+						>.
+					</p>
+				</section>
+			</div>
+			<h1 class="name"><span class="first">Legal</span> <span class="last">notice</span></h1>
+			<div class="fine-tech liquid">
+				<section>
+					<h2 class="fine-head">Hosting</h2>
+					<p>The site is served from a server rented from Hetzner in Finland.</p>
+				</section>
+				<section>
+					<h2 class="fine-head">Privacy</h2>
+					<p>
+						It sets no cookies, runs no analytics and loads nothing from other servers, and the server keeps no record of visitors’ addresses. Nothing about
+						visitors is collected, so there is no cookie banner.
+					</p>
+				</section>
+				<section>
+					<h2 class="fine-head">Fonts</h2>
+					<p>
+						<a href="/fonts/Newsreader-OFL.txt">Newsreader</a> and <a href="/fonts/Figtree-OFL.txt">Figtree</a>, each under the SIL Open Font License.
+					</p>
+				</section>
+			</div>
+			<nav class="pills tech-links" aria-label="Home"><a class="pill pill-dark liquid" href="/">{person.name}</a></nav>
+		</div>
+	</main>
+</Base>

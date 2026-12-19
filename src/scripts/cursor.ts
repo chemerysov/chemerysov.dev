@@ -21,7 +21,7 @@ const NONE: Reading = { kind: "none", target: null };
 const same = (a: Reading, b: Reading) => a.kind === b.kind && a.target === b.target;
 
 // Reading text only: over the name's large letters the cursors stay open.
-const TEXT = ".l, .say, .what, .intro-fin, .intro-tech, .side-top span, .count, .missing-text";
+const TEXT = ".l, .say, .what, .intro-fin, .intro-tech, .side-top span, .count, .missing-text, .fine-head, .fine p";
 // A reading has to hold this long, in milliseconds, before the cursors take
 // it, so that a gap crossed in passing changes nothing.
 const HOLD = 50;
