@@ -1526,8 +1526,17 @@ html.is-fit {
 		font-size: calc(clamp(18px, 4.9vw, 23px) * var(--fit, 1));
 		line-height: 1.32;
 	}
+	/* A step smaller, so that a site and its repository share one row down
+	   to 320px: a second row makes the tallest sentence taller, and with it
+	   the type of every sentence smaller on a short phone. */
 	.r-links {
+		gap: 6px;
 		margin-top: 14px;
+	}
+	.r .pill {
+		gap: 6px;
+		padding: 8px min(11px, 2.4vw);
+		font-size: min(12.5px, 3.35vw);
 	}
 
 	/* The opening: the print of the chart, the sentence broken round the

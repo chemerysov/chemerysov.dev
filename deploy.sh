@@ -29,10 +29,24 @@ PORT=80
 DOMAINS="chemerysov.dev www.chemerysov.dev"
 # Files the server has no other copy of, sent on every deploy.
 SEND="docker-compose.yml"
+# The CV the site offers is exported from its Word file, kept in a private
+# repository. A deploy always carries the newest export.
+CV="public/andrii-chemerysov-cv.pdf"
+CV_SOURCE="${CV_SOURCE:-$HOME/local/jobs/andrii-chemerysov-cv.pdf}"
 
 # Whatever this repo can check cheaply and locally, before a build is worth
 # starting. The workflow is the real gate and runs its own checks regardless.
 preflight() {
+	if [ ! -f "$CV_SOURCE" ]; then
+		echo "  no CV export at $CV_SOURCE to compare $CV with"
+	elif ! cmp -s "$CV_SOURCE" "$CV"; then
+		cp "$CV_SOURCE" "$CV"
+		echo "  the CV has a newer export, now copied to $CV: commit it and deploy again" >&2
+		return 1
+	else
+		echo "  the CV is the newest export"
+	fi
+
 	# Types and templates. The build itself is left to the workflow, which
 	# asks the image for every file the pages name.
 	pnpm check >/dev/null || { pnpm check; return 1; }

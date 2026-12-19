@@ -30,9 +30,10 @@ const mail = `mailto:${person.email}`;
 			<Deck />
 			<Menu />
 			<a class="legal-link" href="/legal/">Legal</a>
-			<nav class="pills tech-links" aria-label="Curriculum vitae and contact">
+			<nav class="pills tech-links" aria-label="Curriculum vitae, profiles and contact">
 				<a class="pill pill-dark liquid" href={person.cv}>CV</a>
 				<a class="pill liquid" href={person.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+				<a class="pill liquid" href={person.github} target="_blank" rel="noopener">GitHub</a>
 				<a class="pill liquid" href={mail}>Email</a>
 				<a class="pill liquid pill-legal" href="/legal/"><span aria-hidden="true">§</span>Legal</a>
 			</nav>

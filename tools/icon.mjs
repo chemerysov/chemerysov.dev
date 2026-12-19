@@ -1,8 +1,6 @@
 // Draws the icon: the letter A in the sans, cut down the middle as the page
 // is, its left half in ink on paper and its right half on the glass's
-// colours. Candidate 01 of the ten in
-// ~/local/other/ideation/site-icons/chemerysov/, chosen on 2026-12-17.
-// Writes public/icon.svg, and from it public/favicon.ico (32 px) and
+// colours. Writes public/icon.svg, and from it public/favicon.ico (32 px) and
 // public/apple-touch-icon.png (180 px). Run it when the fonts or colours
 // change.
 import * as fontkit from "fontkit";

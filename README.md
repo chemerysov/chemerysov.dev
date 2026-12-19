@@ -1,8 +1,6 @@
 # chemerysov.dev
 
-Personal website of Andrii Chemerysov.
-
-Built with Astro from `src/`, served by nginx.
+The personal website of Andrii Chemerysov, at [chemerysov.dev](https://chemerysov.dev). Built with Astro and served by nginx.
 
 ## Local
 
@@ -22,8 +20,8 @@ docker run --rm -p 6012:80 ghcr.io/chemerysov/chemerysov:latest
 
 ## Deploy
 
-```
-./deploy.sh
-```
+`./deploy.sh` has the workflow build the site and the image on GitHub, then runs the image on the server, using shared steps kept in a private repository.
 
-The image is built on GitHub and runs on `eu1`. The shared steps are in `infrastructure/deploy/`.
+## Licence
+
+The code is under the MIT License. The text, the CV and the images are © 2026 Andrii Chemerysov, all rights reserved. The fonts, Newsreader and Figtree, are under the SIL Open Font License, copied into `public/fonts/`.

@@ -1,12 +1,10 @@
 // What the site says. Each line is one sentence about one piece of work: it
 // starts on the paper with the finance half and finishes under the glass with
-// the technology half. The wording is settled in the Google Doc "chemerysov.dev
-// text", the halves split there by a bar, and copied here. Every claim is in the
-// CV in ~/local/jobs/, its LinkedIn text, the project's own repository or
-// Andrii's notes on the text; nothing here goes beyond them. A word joiner after
-// a hyphen (co-founded, co-wrote, start-up, health-tech) keeps the word from
-// breaking across two lines, and a no-break space keeps "Challenge" from ending
-// the last sentence alone on its line.
+// the technology half. Every claim is in the CV, the LinkedIn profile or the
+// project's own repository. A word joiner after a hyphen (co-founded, co-wrote,
+// start-up, health-tech) keeps the word from breaking across two lines, and a
+// no-break space keeps "Challenge" from ending the last sentence alone on its
+// line.
 
 export const person = {
 	name: "Andrii Chemerysov",
@@ -15,7 +13,8 @@ export const person = {
 	town: "Lancashire",
 	email: "achemerysov@gmail.com",
 	linkedin: "https://www.linkedin.com/in/achemerysov",
-	// A copy of ~/local/jobs/andrii-chemerysov-cv.pdf in public/.
+	github: "https://github.com/chemerysov",
+	// Exported from the CV's Word file and copied into public/ by deploy.sh.
 	cv: "/andrii-chemerysov-cv.pdf",
 };
 
@@ -43,8 +42,8 @@ export const intro: Pick<Line, "fin" | "tech" | "shape"> = {
 	shape: 2,
 };
 
-// Each half names what the work took and, where Andrii's notes gave one, why
-// it mattered to him, at the level of a CV, not the details of how it was done.
+// Each half names what the work took and, where there is one, why it
+// mattered, at the level of a CV, not the details of how it was done.
 export const lines: Line[] = [
 	{
 		years: "2020–2025",
@@ -65,7 +64,10 @@ export const lines: Line[] = [
 		figure: ["Share value", "by chance of a takeover bid"],
 		fin: "To value Rightmove PLC I drew on more than 800 annual reports, filings and court papers, tied the forecast to the housing market and the wider economy, and put a value on a £1.6bn competition lawsuit against the company and on the chance of a takeover bid,",
 		tech: "then set it all out on a website, built in TypeScript with figures exported from the model in Python and charts coded in SVG without a charting library, to find out whether a valuation presented beautifully is easier to understand, and its weak points easier to see.",
-		links: [{ href: "https://valuation.chemerysov.dev", label: "valuation.chemerysov.dev" }],
+		links: [
+			{ href: "https://valuation.chemerysov.dev", label: "valuation.chemerysov.dev" },
+			{ href: "https://github.com/chemerysov/valuation.chemerysov.dev", label: "GitHub" },
+		],
 	},
 	{
 		years: "2024",
