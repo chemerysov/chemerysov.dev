@@ -2,7 +2,7 @@
 // its foot and hot at its peaks, cool lavender low down through violet and
 // coral to amber, with 64 curves drawn along it one behind another. Each
 // sentence of the page has its own shape (data/cv.ts says which): what a
-// share may be worth, a fund's J-curve, a random walk widening with time,
+// share may be worth, a fund's J-curve, the risk of two holdings kept together,
 // time on a page, cohorts' retention, quality against file size, a
 // start-up's runway and diminishing returns; the legal notice has what a
 // legal claim may pay. No axes and no labels.
@@ -45,7 +45,7 @@ import { spring } from "./spring";
 const SHAPES = 9;
 // Curves on the chart, and the pieces each is drawn in.
 const SLICES = 64;
-const PIECES = 150;
+const PIECES = 220;
 // Half the chart's width and depth, and the height of a full peak.
 const WIDE = 3.5;
 const DEEP = 3.1;
@@ -76,11 +76,14 @@ const POSES: [number, number][] = [
 	[0.4, 1],
 ];
 // The turn a page starts at, in radians; the turn the chart makes by itself
-// in a second, a full one in two and a half minutes; the turn a step adds to
-// that; the turn a pixel of a drag makes; and the fastest it can be thrown.
+// in a second, a full one in two and a half minutes; what a step adds to
+// that for a moment, some five degrees in all, and the most that steps in a
+// row add up to; the turn a pixel of a drag makes; and the fastest it can be
+// thrown.
 const START = 0.3;
 const TURN = (2 * Math.PI) / 150;
-const KICK = 0.26;
+const KICK = 0.09;
+const SWING = 0.14;
 const DRAG = 0.004;
 const THROW = 0.9;
 
@@ -104,11 +107,14 @@ uniform float uNear;
 uniform float uAspect;
 uniform vec2 uWave;
 uniform float uEnd;
+// The size of what is drawn on, in its own pixels.
+uniform vec2 uSize;
 out float vH;
 out vec2 vP;
 out float vEnd;
 out float vEdge;
 out float vFaint;
+out vec2 vPitch;
 float g(float x, float m, float s) {
 	float d = (x - m) / s;
 	return exp(-0.5 * d * d);
@@ -143,12 +149,19 @@ float jcurve(float x, float z) {
 	float rise = (0.04 + 0.78 * q * q) * pow(smoothstep(0.42 - 0.24 * q, 1.08, t), 1.7);
 	return (0.24 - dip + rise) * (1.0 - smoothstep(0.82, 1.0, abs(z)));
 }
-// A random walk: where a price may be, certain today and wider with every
-// step ahead.
-float fan(float x, float z) {
-	float u = z * 0.5 + 0.5;
-	float s = 0.13 + 0.38 * u * u;
-	return 0.94 * pow(0.13 / s, 0.8) * g(x, -0.22 + 0.3 * u, s);
+// The risk of two holdings kept together, all of one at the left and all of
+// the other at the right, by how alike they move. Moving as one, in front, a
+// mix is as risky as its parts; the less alike they are, further back, the
+// more of the risk cancels in between, until the right mix has almost none.
+// The whole stands highest where the fold is deep and sinks toward the front
+// and the back, so that no flat sheet faces the reader.
+float pair(float x, float z) {
+	float t = (x + 0.72) / 1.44;
+	float alike = 1.0 - 1.94 * smoothstep(0.75, -0.35, z);
+	float a = 0.44 * (1.0 - t);
+	float b = 0.8 * t;
+	float risk = sqrt(max(a * a + b * b + 2.0 * alike * a * b, 0.0));
+	return risk * (0.3 + 0.7 * g(z, -0.3, 0.42)) * smoothstep(-0.2, 0.02, t) * (1.0 - smoothstep(0.98, 1.2, t)) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
 // Time on a page, from a phone's visitors in front to a computer's at the
 // back: on a phone nearly all glance and leave within seconds, and the wider
@@ -224,7 +237,7 @@ float height(float x, float z) {
 	float h = 0.0;
 	if (w[0] != 0.0) h += w[0] * value(x, z);
 	if (w[1] != 0.0) h += w[1] * jcurve(x, z);
-	if (w[2] != 0.0) h += w[2] * fan(x, z);
+	if (w[2] != 0.0) h += w[2] * pair(x, z);
 	if (w[3] != 0.0) h += w[3] * visits(x, z);
 	if (w[4] != 0.0) h += w[4] * retention(x, z);
 	if (w[5] != 0.0) h += w[5] * quality(x, z);
@@ -244,15 +257,24 @@ float height(float x, float z) {
 	h += uTouch.z * (0.6 + 0.8 * min(h, 1.0)) * exp(-0.5 * dot(d, d));
 	return h;
 }
+// On the side toward the camera the chart sinks to its floor and then fades,
+// as every shape does of itself at the front: a tall end standing against
+// the reader would be all there is to see, and it comes no nearer from a
+// corner than from the front.
+float stand(vec2 p) {
+	float near = dot(vec2(p.x * ${WIDE}, p.y * ${DEEP}), uToward);
+	return height(p.x, p.y) * (1.0 - smoothstep(2.0, 2.95, near));
+}
+// Where a point of the surface falls on what is drawn on, in pixels.
+vec2 screen(vec2 p) {
+	vec4 c = uProj * uView * vec4(p.x * ${WIDE}, stand(p) * ${LIFT}, p.y * ${DEEP}, 1.0);
+	return c.xy / c.w * 0.5 * uSize;
+}
 void main() {
 	// Where on the floor: across the chart and into it.
 	vec2 p = vec2(aP.x * uFlip, mix(uRow.x, uRow.y, aP.y));
-	// On the side toward the camera the chart sinks to its floor and then
-	// fades, as every shape does of itself at the front: a tall end standing
-	// against the reader would be all there is to see, and it comes no nearer
-	// from a corner than from the front.
 	float near = dot(vec2(p.x * ${WIDE}, p.y * ${DEEP}), uToward);
-	float h = height(p.x, p.y) * (1.0 - smoothstep(2.0, 2.95, near));
+	float h = stand(p);
 	vH = h;
 	vP = p;
 	// It fades out toward its ends and at its very front and back too, and
@@ -262,6 +284,16 @@ void main() {
 	vEdge = min(1.0, u / 0.08) * min(1.0, (1.0 - u) / 0.08) * (1.0 - smoothstep(2.3, 3.05, near));
 	vFaint = 0.75 + 0.25 * clamp(dot(p, uToward), -1.0, 1.0);
 	gl_Position = uProj * uView * vec4(p.x * ${WIDE}, h * ${LIFT}, p.y * ${DEEP}, 1.0);
+	// How many pixels lie between neighbouring curves here, and between
+	// neighbouring lines across them, measured square to each. Worked out
+	// from the surface itself at every corner, it changes smoothly along a
+	// line; taken from the screen derivatives it jumped from one triangle to
+	// the next, and a line on a steep face came out jagged.
+	vec2 here = gl_Position.xy / gl_Position.w * 0.5 * uSize;
+	vec2 along = (screen(p + vec2(0.004, 0.0)) - here) / 0.004;
+	vec2 into = (screen(p + vec2(0.0, 0.004)) - here) / 0.004;
+	float area = abs(along.x * into.y - along.y * into.x);
+	vPitch = vec2(area / max(length(along), 1e-4) * ${(2 / (SLICES - 1)).toFixed(6)}, area / max(length(into), 1e-4) / ${HATCH}.0);
 }`;
 
 const sliceFragment = `#version 300 es
@@ -271,6 +303,7 @@ in vec2 vP;
 in float vEnd;
 in float vEdge;
 in float vFaint;
+in vec2 vPitch;
 uniform float uFlare;
 out vec4 colour;
 vec3 ramp(float h) {
@@ -286,7 +319,7 @@ void main() {
 	float h = clamp(vH + 0.06 * uFlare, 0.0, 1.0);
 	// The curves: which one this point lies past, and pixels to the nearest.
 	float s = (vP.y * 0.5 + 0.5) * ${SLICES - 1}.0;
-	float w = max(fwidth(s), 1e-6);
+	float w = 1.0 / max(vPitch.x, 1e-3);
 	float px = abs(fract(s + 0.5) - 0.5) / w;
 	// A hairline along each, a little hotter than the surface under it. Where
 	// they crowd closer than the line is wide, they even out.
@@ -315,6 +348,7 @@ in vec2 vP;
 in float vEnd;
 in float vEdge;
 in float vFaint;
+in vec2 vPitch;
 uniform float uPx;
 out vec4 colour;
 void main() {
@@ -322,14 +356,14 @@ void main() {
 	float h = clamp(vH, 0.0, 1.0);
 	// The curves drawn, and pixels of the page to the nearest.
 	float s = (vP.y * 0.5 + 0.5) * ${(SLICES - 1) / INK_EVERY}.0;
-	float w = max(fwidth(s), 1e-6) * uPx;
+	float w = uPx / max(vPitch.x * ${INK_EVERY}.0, 1e-3);
 	// Where the surface is seen nearly edge on the curves crowd, and are
 	// drawn fainter, so that they shade it without blotting.
 	float line = (1.0 - smoothstep(0.28, 0.62, abs(fract(s + 0.5) - 0.5) / w)) * (1.0 - 0.8 * smoothstep(0.22, 0.5, w));
 	// Across them, fainter lines where the chart stands high, so a peak
 	// reads as shaded.
 	float across = vP.x * ${HATCH}.0;
-	float wide = max(fwidth(across), 1e-6) * uPx;
+	float wide = uPx / max(vPitch.y, 1e-3);
 	float off = abs(fract(across) - 0.5) / wide;
 	float hatch = (1.0 - smoothstep(0.2, 0.75, off)) * smoothstep(0.04, 0.32, h) * (1.0 - 0.8 * smoothstep(0.22, 0.5, wide));
 	float mark = max(line * 0.92, hatch * 0.4) * vFaint * vEdge;
@@ -396,10 +430,11 @@ const lookAt = (eye: Vec3, target: Vec3) => {
 	return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]);
 };
 
-// The matrix of a perspective whose middle stands at the share `at` of the
-// height from the top, rather than at half of it.
-const perspective = (aspect: number, at: number, near = 0.1, far = 100) => {
-	const height = 2 * near * Math.tan(FOV / 2);
+// The matrix of a perspective that takes in `spread` of height for each unit
+// of distance either side of its middle, which stands at the share `at` of
+// the height from the top, rather than at half of it.
+const perspective = (aspect: number, at: number, spread: number, near = 0.1, far = 100) => {
+	const height = 2 * near * spread;
 	const width = aspect * height;
 	const top = height / 2 + (at - 0.5) * height;
 	const bottom = top - height;
@@ -420,8 +455,9 @@ const now = () => (performance.now() - start) / 1000;
 // What the person is doing.
 const page = {
 	// The shape shown, the way the last step went and when it was taken. A
-	// page without sentences names its own shape (data-chart).
-	slide: Number(document.querySelector<HTMLElement>("[data-chart]")?.dataset.chart ?? 0),
+	// page without sentences names its own shape (data-chart); the others
+	// start on the first sentence's.
+	slide: Number(document.querySelector<HTMLElement>("[data-chart]")?.dataset.chart ?? document.querySelector<HTMLElement>(".slide:not(.slide-intro)")?.dataset.shape ?? 0),
 	by: 1,
 	stepped: -Infinity,
 	steps: 0,
@@ -581,11 +617,12 @@ const advance = (seconds: number, dt: number) => {
 		flare = 1;
 		// The camera pushes in as the chart swings on.
 		camera.reaching -= 0.55;
-		spin.rate += page.by * KICK;
+		if (Math.abs(spin.rate) < SWING) spin.rate = clamp(spin.rate + page.by * KICK, -SWING, SWING);
 	}
+	// A scroll lifts the camera a little and never turns the chart: a
+	// trackpad sends dozens for one flick, which spun it right round.
 	if (pushes !== page.pushes) {
 		pushes = page.pushes;
-		spin.rate += page.push * 0.006;
 		camera.rising += Math.abs(page.push) * 0.0004;
 	}
 	sweep = Math.min(1, sweep + dt / SWEEP);
@@ -632,6 +669,7 @@ const follow = (dt: number) => {
 // One canvas the chart is drawn on.
 type Field = {
 	shown: boolean;
+	inked: boolean;
 	// Finds where the field is on the screen.
 	place: () => void;
 	holds: (x: number, y: number) => boolean;
@@ -776,7 +814,7 @@ const heat = (field: HTMLElement) => {
 	const build = () => {
 		slices = program(gl, sliceVertex, inked ? inkFragment : sliceFragment);
 		blur = program(gl, fullVertex, blurFragment);
-		for (const name of ["uProj", "uView", "uRow", "uFlip", "uToward", "uShapes", "uT", "uTouch", "uNear", "uAspect", "uWave", "uEnd", "uFlare", "uPx"]) where[name] = gl.getUniformLocation(slices, name);
+		for (const name of ["uProj", "uView", "uRow", "uFlip", "uToward", "uShapes", "uT", "uTouch", "uNear", "uAspect", "uWave", "uEnd", "uSize", "uFlare", "uPx"]) where[name] = gl.getUniformLocation(slices, name);
 		for (const name of ["uTex", "uStep", "uGlow"]) where[name] = gl.getUniformLocation(blur, name);
 		// One band of the surface: a strip of points along it, each on the curve
 		// behind it and the curve in front.
@@ -833,7 +871,7 @@ const heat = (field: HTMLElement) => {
 	// toward the camera's own, and each band from both of its ends toward the
 	// camera, so nothing is ever drawn before what lies behind it, from
 	// whichever side it is seen.
-	const drawChart = (seconds: number, proj: Float32Array, view: Float32Array, eye: Vec3, turn: number) => {
+	const drawChart = (seconds: number, proj: Float32Array, view: Float32Array, eye: Vec3, turn: number, width: number, height: number) => {
 		const { aspect, half, mid } = plane();
 		gl.useProgram(slices);
 		gl.bindVertexArray(strip);
@@ -850,6 +888,7 @@ const heat = (field: HTMLElement) => {
 		gl.uniform1f(where.uAspect, aspect);
 		gl.uniform2f(where.uWave, page.by > 0 ? 1 - sweep : sweep, Math.sin(Math.PI * sweep));
 		gl.uniform1f(where.uEnd, inked ? 0.8 : 0.74);
+		gl.uniform2f(where.uSize, width, height);
 		gl.uniform1f(where.uFlare, flare);
 		gl.uniform1f(where.uPx, canvas.width / Math.max(field.clientWidth, 1));
 		gl.enable(gl.BLEND);
@@ -882,8 +921,13 @@ const heat = (field: HTMLElement) => {
 	const draw = (seconds: number) => {
 		if (gl.isContextLost() || !canvas.width) return;
 		const { aspect, half } = plane();
-		const lens = perspective(aspect, at);
-		const distance = half / Math.tan(FOV / 2);
+		// The print is seen from where the field's chart is seen from,
+		// through a longer lens, so that the two differ in size and place
+		// alone: from its own distance, nearer on a phone by three times,
+		// the same turn read as another.
+		const ground = inked ? fields.find((other) => !other.inked && other.shown) : undefined;
+		const distance = (ground ? ground.plane().half : half) / Math.tan(FOV / 2);
+		const lens = perspective(aspect, at, half / distance);
 		// A page that scrolls turns the chart a little with the scroll.
 		const turn = spin.angle + touch.turn + Math.sin((scrollY / Math.max(innerHeight, 1)) * 1.6) * 0.22;
 		const rise = clamp(camera.rise + touch.rise, 0.2, 0.75);
@@ -895,7 +939,7 @@ const heat = (field: HTMLElement) => {
 			gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 			gl.viewport(0, 0, canvas.width, canvas.height);
 			gl.clear(gl.COLOR_BUFFER_BIT);
-			drawChart(seconds, lens, view, eye, turn);
+			drawChart(seconds, lens, view, eye, turn, canvas.width, canvas.height);
 			return;
 		}
 		const w = Math.max(1, Math.round(canvas.width / 4));
@@ -911,7 +955,7 @@ const heat = (field: HTMLElement) => {
 		gl.bindFramebuffer(gl.FRAMEBUFFER, small.buffer);
 		gl.viewport(0, 0, w, h);
 		gl.clear(gl.COLOR_BUFFER_BIT);
-		drawChart(seconds, lens, view, eye, turn);
+		drawChart(seconds, lens, view, eye, turn, w, h);
 		gl.bindFramebuffer(gl.FRAMEBUFFER, spare!.buffer);
 		gl.disable(gl.BLEND);
 		pass(small, [1.6 / w, 0], 0);
@@ -921,11 +965,12 @@ const heat = (field: HTMLElement) => {
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 		pass(spare!, [0, 1.6 / h], 0.5 + 0.3 * flare);
-		drawChart(seconds, lens, view, eye, turn);
+		drawChart(seconds, lens, view, eye, turn, canvas.width, canvas.height);
 	};
 
 	const self: Field = {
 		shown: false,
+		inked,
 		place,
 		holds: (x, y) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom,
 		plane,
@@ -937,8 +982,10 @@ const heat = (field: HTMLElement) => {
 		// No more than twice the field's size, and on a phone or a tablet,
 		// where the field is the whole screen, no more points than it can
 		// draw the chart over at the screen's rate.
+		// The print is small and all hairlines, which go soft drawn at less
+		// than the screen's own density: a phone's is three.
 		const most = narrow.matches ? Math.sqrt(PIXELS / (field.clientWidth * field.clientHeight)) : 2;
-		const dpr = Math.min(devicePixelRatio || 1, 2, most);
+		const dpr = inked ? Math.min(devicePixelRatio || 1, 3) : Math.min(devicePixelRatio || 1, 2, most);
 		canvas.width = Math.max(1, Math.round(field.clientWidth * dpr));
 		canvas.height = Math.max(1, Math.round(field.clientHeight * dpr));
 		read();

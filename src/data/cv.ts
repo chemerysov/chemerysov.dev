@@ -47,6 +47,16 @@ export const intro: Pick<Line, "fin" | "tech" | "shape"> = {
 // it mattered to him, at the level of a CV, not the details of how it was done.
 export const lines: Line[] = [
 	{
+		years: "2020–2025",
+		what: "The Wharton School",
+		short: "Wharton",
+		kind: ["education", "in finance"],
+		shape: 8,
+		figure: ["Diminishing returns to scale", "by depth of market"],
+		fin: "At Wharton I graduated cum laude in economics with a concentration in finance, and a class in investment management let me see markets as a very large fund does, with far more capital than projects worth funding;",
+		tech: "alongside finance I took mathematics and computer science, and a course in stochastic processes taught me how far abstract mathematics reaches into questions that matter in finance, and to value mathematics for its own sake.",
+	},
+	{
 		years: "2026",
 		what: "Rightmove PLC Equity Valuation",
 		short: "Valuation",
@@ -56,16 +66,6 @@ export const lines: Line[] = [
 		fin: "To value Rightmove PLC I drew on more than 800 annual reports, filings and court papers, tied the forecast to the housing market and the wider economy, and put a value on a £1.6bn competition lawsuit against the company and on the chance of a takeover bid,",
 		tech: "then set it all out on a website, built in TypeScript with figures exported from the model in Python and charts coded in SVG without a charting library, to find out whether a valuation presented beautifully is easier to understand, and its weak points easier to see.",
 		links: [{ href: "https://valuation.chemerysov.dev", label: "valuation.chemerysov.dev" }],
-	},
-	{
-		years: "2020–2025",
-		what: "The Wharton School",
-		short: "Wharton",
-		kind: ["education", "in finance"],
-		shape: 8,
-		figure: ["Diminishing returns to scale", "by depth of market"],
-		fin: "At Wharton I graduated cum laude in economics with a concentration in finance, and a class in investment management let me see markets as a very large fund does, with far more capital than projects worth funding;",
-		tech: "alongside finance I took mathematics and computer science, and a course in stochastic processes taught me how far abstract mathematics reaches into questions that matter in finance, and to value mathematics for its own sake.",
 	},
 	{
 		years: "2024",

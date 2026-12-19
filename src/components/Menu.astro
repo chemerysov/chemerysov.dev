@@ -1,0 +1,38 @@
+---
+// A phone's contents (scripts/deck.ts opens it from the button in the top
+// row): the page's own split, moved. The paper comes down the screen with
+// the sentences listed on it, and the block of glass holds the links, the
+// legal notice among them, as on a computer. Shown only once the script runs.
+import { lines, person } from "../data/cv";
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const mail = `mailto:${person.email}`;
+---
+
+<nav class="menu" id="menu" aria-label="Contents" inert>
+	<ol class="menu-fin">
+		<li>
+			<button class="menu-item" type="button">
+				<span class="menu-no">{pad(0)}</span>
+				<span class="menu-name">Introduction</span>
+			</button>
+		</li>
+		{
+			lines.map((line, i) => (
+				<li>
+					<button class="menu-item" type="button">
+						<span class="menu-no">{pad(i + 1)}</span>
+						<span class="menu-name">{line.short}</span>
+						<span class="menu-kind">{line.kind.join(" ")}</span>
+					</button>
+				</li>
+			))
+		}
+	</ol>
+	<ul class="menu-tech">
+		<li><a class="menu-link" href={person.cv}>CV</a></li>
+		<li><a class="menu-link" href={person.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
+		<li><a class="menu-link" href={mail}>Email</a></li>
+		<li><a class="menu-link" href="/legal/">Legal notice</a></li>
+	</ul>
+</nav>

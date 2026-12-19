@@ -1,6 +1,6 @@
 // Steps through the sentences in place: a scroll of the wheel or trackpad,
 // the arrows and the ticks, the arrow keys, and on a touch screen a swipe up,
-// down or sideways. One gesture moves one sentence: a trackpad's flick keeps
+// down or sideways, or a line of the contents. One gesture moves one sentence: a trackpad's flick keeps
 // sending scroll events after the finger lifts, so the next step waits until
 // they stop. The page itself never scrolls: it is one screen, with the type
 // sized until the longest sentence fits it.
@@ -14,7 +14,11 @@
 //
 // On a phone the sentence that explains the page comes first, the paper ends
 // where each sentence's paper half ends, and on a low screen, a phone on its
-// side, the name shrinks before the type does.
+// side, the name shrinks before the type does. Its ticks only show the
+// place: the button beside them opens the contents (Menu.astro), which are
+// the same split moved. The sentence shown leaves, the paper comes down to
+// the end of the list of sentences, and the block of glass takes its place
+// round the links.
 
 import { band } from "./page";
 
@@ -30,6 +34,10 @@ if (stage && steps && halves) {
 	const ticks = [...steps.querySelectorAll<HTMLButtonElement>(".tick")];
 	const count = steps.querySelector<HTMLElement>(".count b");
 	const links = halves.querySelector<HTMLElement>(".tech-links");
+	const menu = halves.querySelector<HTMLElement>(".menu");
+	const menuLinks = menu?.querySelector<HTMLElement>(".menu-tech");
+	const menuButton = steps.querySelector<HTMLButtonElement>(".menu-button");
+	const items = menu ? [...menu.querySelectorAll<HTMLButtonElement>(".menu-item")] : [];
 	const names = [...halves.querySelectorAll<HTMLElement>(".name .first, .name .last")];
 	const pad = (n: number) => String(n).padStart(2, "0");
 	const send = (name: string, detail: object) => document.dispatchEvent(new CustomEvent(name, { detail }));
@@ -45,14 +53,16 @@ if (stage && steps && halves) {
 	let at = lowest();
 	// The sentence leaving stays shown while it goes, then hides.
 	let leaving = 0;
+	// Whether the phone's contents are open.
+	let open = false;
 
 	const mark = () => {
 		slides.forEach((slide, i) => {
-			slide.classList.toggle("is-current", i === at);
-			slide.inert = i !== at;
-			slide.setAttribute("aria-hidden", String(i !== at));
+			slide.classList.toggle("is-current", i === at && !open);
+			slide.inert = i !== at || open;
+			slide.setAttribute("aria-hidden", String(i !== at || open));
 		});
-		ticks.forEach((tick, i) => (i === at ? tick.setAttribute("aria-current", "true") : tick.removeAttribute("aria-current")));
+		for (const group of [ticks, items]) group.forEach((el, i) => (i === at ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current")));
 		if (count) count.textContent = pad(Math.max(at, 1));
 		halves.classList.toggle("is-work", at > 0);
 	};
@@ -115,13 +125,36 @@ if (stage && steps && halves) {
 	// The block of glass lies where the current sentence's glass half is, and
 	// on a phone the paper ends, and the name sits, where that half begins.
 	const lay = () => {
-		const block = blocks[at];
+		const block = open ? menuLinks : blocks[at];
 		if (!slab || !block) return;
+		// The contents lie over the whole page, a sentence in the stage.
+		const top = open ? (menu?.offsetTop ?? 0) + block.offsetTop - stage.offsetTop : block.offsetTop;
 		slab.style.setProperty("--slab-x", `${block.offsetLeft}px`);
-		slab.style.setProperty("--slab-y", `${block.offsetTop}px`);
+		slab.style.setProperty("--slab-y", `${top}px`);
 		slab.style.setProperty("--slab-w", `${block.offsetWidth}px`);
 		slab.style.setProperty("--slab-h", `${block.offsetHeight}px`);
-		halves.style.setProperty("--seam", `${stage.offsetTop + block.offsetTop}px`);
+		halves.style.setProperty("--seam", `${stage.offsetTop + top}px`);
+	};
+
+	// The contents open and close as a step does: the sentence shown leaves
+	// line by line, or comes back.
+	const turnTo = (wanted: boolean) => {
+		if (!menu || !menuButton || wanted === open || (wanted && !phone.matches)) return;
+		open = wanted;
+		stage.style.setProperty("--by", "1");
+		stage.style.setProperty("--late", open ? "0s" : at === 0 ? "0.4s" : "0.15s");
+		void stage.offsetWidth;
+		clearTimeout(leaving);
+		const shown = slides[at];
+		for (const slide of slides) slide.classList.toggle("is-leaving", open && slide === shown);
+		if (open) leaving = setTimeout(() => shown.classList.remove("is-leaving"), 600);
+		halves.classList.toggle("is-menu", open);
+		menu.inert = !open;
+		if (links) links.inert = open;
+		menuButton.setAttribute("aria-expanded", String(open));
+		menuButton.setAttribute("aria-label", open ? "Close the contents" : "Contents");
+		mark();
+		lay();
 	};
 
 	// One screen at every size (html.is-fit): the largest type at which the
@@ -188,6 +221,22 @@ if (stage && steps && halves) {
 		band();
 	};
 
+	menuButton?.addEventListener("click", () => turnTo(!open));
+	items.forEach((item, i) => {
+		item.style.setProperty("--i", String(i));
+		item.addEventListener("click", () => {
+			turnTo(false);
+			show(i);
+		});
+	});
+	menu?.querySelectorAll<HTMLElement>(".menu-link").forEach((link, i) => link.style.setProperty("--i", String(items.length + 1 + i)));
+	// Wider than a phone there are no contents; and a page come back to from
+	// one of their links opens closed.
+	phone.addEventListener("change", () => turnTo(false));
+	addEventListener("pageshow", (event) => {
+		if (event.persisted) turnTo(false);
+	});
+
 	root.classList.add("deck");
 	steps.hidden = false;
 	mark();
@@ -222,6 +271,10 @@ if (stage && steps && halves) {
 	addEventListener("keydown", (event) => {
 		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
 		if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select")) return;
+		if (open) {
+			if (event.key === "Escape") turnTo(false);
+			return;
+		}
 		const by: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 };
 		if (event.key in by) {
 			event.preventDefault();
@@ -246,7 +299,7 @@ if (stage && steps && halves) {
 			if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
 			const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
 			const direction = Math.sign(delta);
-			if (!direction) return;
+			if (!direction || open) return;
 			// Every scroll pushes the field, whether or not it steps.
 			send("deck:nudge", { by: delta });
 			clearTimeout(quiet);
@@ -272,10 +325,14 @@ if (stage && steps && halves) {
 	// would otherwise pan to it. A swipe from the screen's side edge is the
 	// browser's own way back.
 	let touch: { x: number; y: number; last: number; edge: boolean; done: boolean } | undefined;
+	// Whether this touch has had two fingers down, and when such a touch last lifted one.
+	let pair = false;
+	let two = -Infinity;
 	halves.addEventListener(
 		"touchstart",
 		(event) => {
 			const [finger] = event.touches;
+			if (event.touches.length > 1) pair = true;
 			touch =
 				event.touches.length === 1
 					? { x: finger.clientX, y: finger.clientY, last: finger.clientY, edge: finger.clientX < 28 || finger.clientX > innerWidth - 28, done: false }
@@ -292,6 +349,8 @@ if (stage && steps && halves) {
 				return;
 			}
 			if (event.cancelable) event.preventDefault();
+			// Over the contents a finger steps nothing.
+			if (open) return;
 			const [finger] = event.touches;
 			const dx = finger.clientX - touch.x;
 			const dy = finger.clientY - touch.y;
@@ -306,9 +365,30 @@ if (stage && steps && halves) {
 		},
 		{ passive: false },
 	);
-	const lifted = () => (touch = undefined);
+	const lifted = (event: TouchEvent) => {
+		touch = undefined;
+		if (pair) two = performance.now();
+		if (!event.touches.length) pair = false;
+	};
 	halves.addEventListener("touchend", lifted, { passive: true });
 	halves.addEventListener("touchcancel", lifted, { passive: true });
+	// Two fingers that the page keeps from zooming press nothing either:
+	// Safari on an iPhone sends a click between them as they lift.
+	halves.addEventListener(
+		"click",
+		(event) => {
+			if (performance.now() - two > 700) return;
+			event.preventDefault();
+			event.stopPropagation();
+		},
+		true,
+	);
+
+	// A page zoomed in, however that came about, gives two fingers back to
+	// the browser, so that it can always be zoomed out again.
+	const zoomed = () => root.classList.toggle("is-zoomed", (visualViewport?.scale ?? 1) > 1.01);
+	visualViewport?.addEventListener("resize", zoomed);
+	zoomed();
 
 	// Whatever else moves the page (a focus, a search, a browser's own
 	// gesture) is put back, unless the page is zoomed in and being panned.

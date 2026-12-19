@@ -8,7 +8,10 @@
 // print.
 // The legal notice has one too, measured against a hidden copy of the home
 // page's sentence, so that it stands exactly where the home page's does, down
-// to its first heading. Side by side only, and only where the corner has room.
+// to its first heading. Only where the corner has room.
+// On a phone the home page's opening has it instead, across the paper between
+// the top row and the sentence, with no note; it goes while a sentence or the
+// contents show.
 
 const plate = document.querySelector<HTMLElement>(".plate");
 const halves = plate?.closest<HTMLElement>(".halves");
@@ -17,12 +20,16 @@ const first = halves?.querySelector<HTMLElement>(".name .first");
 const intro = halves?.querySelector<HTMLElement>(".intro-fin");
 const what = halves?.querySelector<HTMLElement>(".slide:not(.slide-intro) .what");
 const note = plate?.querySelector<HTMLElement>(".plate-names");
+const steps = halves?.querySelector<HTMLElement>(".steps");
+const opening = halves?.querySelector<HTMLElement>(".slide-intro .l");
 
 if (plate && halves && label && first && intro && note) {
 	const wide = matchMedia("(min-width: 960px)");
-	// Clear space kept to the name, and the smallest it is shown.
+	// Clear space kept to the name, and the smallest it is shown, side by side
+	// and on a phone.
 	const GAP = 26;
 	const LEAST = [200, 150];
+	const LEAST_PHONE = 96;
 	// The box of an element's text, not of the column it is set in.
 	const inked = (el: Element) => {
 		const range = document.createRange();
@@ -39,8 +46,21 @@ if (plate && halves && label && first && intro && note) {
 		return y;
 	};
 	let noteY = 0;
+	const set = (name: string, value: string) => plate.style.setProperty(name, value);
+	const placePhone = () => {
+		if (!steps || !opening || steps.hidden) return plate.classList.remove("is-placed");
+		const frame = halves.getBoundingClientRect();
+		const top = steps.getBoundingClientRect().bottom - frame.top;
+		const height = opening.getBoundingClientRect().top - frame.top - top - 4;
+		set("--plate-x", "0px");
+		set("--plate-y", `${Math.round(top)}px`);
+		set("--plate-w", `${Math.round(frame.width)}px`);
+		set("--plate-h", `${Math.round(height)}px`);
+		set("--plate-at", "0.6");
+		plate.classList.toggle("is-placed", height >= LEAST_PHONE);
+	};
 	const place = () => {
-		if (!wide.matches) return;
+		if (!wide.matches) return placePhone();
 		const frame = halves.getBoundingClientRect();
 		const margin = parseFloat(getComputedStyle(label).paddingLeft);
 		const name = inked(first);
@@ -65,9 +85,28 @@ if (plate && halves && label && first && intro && note) {
 	};
 	// The name and the sentence under it change size with the window.
 	const sized = new ResizeObserver(place);
-	for (const el of [halves, first, intro, what]) if (el) sized.observe(el);
+	for (const el of [halves, first, intro, what, steps, opening]) if (el) sized.observe(el);
 	document.fonts.ready.then(place);
+	wide.addEventListener("change", place);
 	place();
+
+	// On a phone it fades out for a sentence or the contents, and is then
+	// taken off the page, so that it is not drawn unseen.
+	let off = 0;
+	const come = () => {
+		const away = !wide.matches && (halves.classList.contains("is-work") || halves.classList.contains("is-menu"));
+		if (away === plate.classList.contains("is-away")) return;
+		clearTimeout(off);
+		if (away) off = setTimeout(() => plate.classList.add("is-off"), 320);
+		else {
+			plate.classList.remove("is-off");
+			void plate.offsetWidth;
+		}
+		plate.classList.toggle("is-away", away);
+	};
+	new MutationObserver(come).observe(halves, { attributes: true, attributeFilter: ["class"] });
+	wide.addEventListener("change", come);
+	come();
 
 	// What the shape is called shows while a mouse's pointer is on the print,
 	// whatever else of the page lies over that corner.

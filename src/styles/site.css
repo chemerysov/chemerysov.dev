@@ -141,7 +141,6 @@ button {
 	color: var(--ink-soft);
 }
 .tech-top,
-.tag,
 .fine-tech .fine-head {
 	font-size: 12.5px;
 	font-family: var(--sans);
@@ -628,6 +627,11 @@ button {
 	stroke-linecap: round;
 	stroke-linejoin: round;
 }
+/* A phone's contents and the button that opens them (Menu.astro). */
+.menu,
+.menu-button {
+	display: none;
+}
 .count {
 	min-width: 56px;
 	text-align: center;
@@ -685,7 +689,6 @@ button {
 	visibility: visible;
 }
 .deck .what,
-.deck .tag,
 .deck .w,
 .deck .r-links {
 	opacity: 0;
@@ -694,12 +697,10 @@ button {
 .deck .w {
 	display: inline-block;
 }
-.deck .what,
-.deck .tag {
+.deck .what {
 	--i: -1;
 }
 .deck .is-current .what,
-.deck .is-current .tag,
 .deck .is-current .w,
 .deck .is-current .r-links {
 	--wait: calc(0.2s + var(--late, 0s) + var(--i, 0) * 0.05s);
@@ -711,7 +712,6 @@ button {
 		filter 0.55s ease var(--wait);
 }
 .deck .is-leaving .what,
-.deck .is-leaving .tag,
 .deck .is-leaving .w,
 .deck .is-leaving .r-links {
 	--wait: calc(var(--i, 0) * 0.02s + 0.02s);
@@ -724,12 +724,10 @@ button {
 /* With a mouse, on a computer, the lines also come into focus as they arrive. */
 @media (hover: hover) and (pointer: fine) {
 	.deck .what,
-	.deck .tag,
 	.deck .w {
 		filter: blur(5px);
 	}
 	.deck .is-current .what,
-	.deck .is-current .tag,
 	.deck .is-current .w {
 		filter: blur(0);
 	}
@@ -1088,7 +1086,7 @@ html.is-fit {
 		--text-x: calc(var(--pad) + var(--spine-w) + 12px);
 		/* How tall the opening's paper is: its seam a little above the middle
 		   of the screen. */
-		--intro-paper: max(calc(45svh - 50px), calc(var(--name) * 0.95 + 150px * var(--low, 1)));
+		--intro-paper: max(calc(50svh - 44px), calc(var(--name) * 0.95 + 150px * var(--low, 1)));
 	}
 
 	.halves {
@@ -1113,8 +1111,28 @@ html.is-fit {
 			padding-bottom: 84px;
 		}
 	}
-	.halves > .side-top,
+	.halves > .tech-top,
 	.intro-line {
+		display: none;
+	}
+	/* Of the halves' labels only where stays, in the top row before the
+	   button. */
+	.halves > .fin-top {
+		grid-column: 1;
+		grid-row: 1;
+		z-index: 3;
+		justify-self: end;
+		align-self: start;
+		align-items: center;
+		height: 36px;
+		margin: 14px var(--pad) 0 0;
+		font-size: min(11.5px, 3vw);
+		letter-spacing: 0.16em;
+	}
+	.deck .halves > .fin-top {
+		margin-right: calc(var(--pad) + 48px);
+	}
+	.halves > .fin-top span:first-child {
 		display: none;
 	}
 	.ground-glass {
@@ -1153,40 +1171,303 @@ html.is-fit {
 		transition: translate 0.8s cubic-bezier(0.3, 1.3, 0.45, 1);
 	}
 
-	/* The steps, on the paper along the top. */
+	/* The steps, on the paper along the top: small ticks that show the
+	   place and are not pressed, and the button that opens the contents. A
+	   swipe steps; the contents lead anywhere. */
 	.steps {
 		grid-column: 1;
 		grid-row: 1;
 		position: relative;
-		z-index: 3;
+		z-index: 4;
 		flex-wrap: nowrap;
 		gap: 6px;
 		padding: 14px var(--pad) 0;
 		color: var(--ink);
+		pointer-events: none;
 	}
 	.ticks {
 		margin-right: auto;
 	}
 	.ticks li {
-		width: min(18px, 4.2vw);
+		width: min(11px, 2.9vw);
 	}
-	/* Between the ticks and the arrows. */
-	.legal-link {
-		grid-column: 1;
-		grid-row: 1;
-		justify-self: end;
-		align-self: start;
-		margin: 15px calc(var(--pad) + 86px) 0 0;
-		padding: 9px 6px;
-		font-size: 11.5px;
-		letter-spacing: 0.16em;
+	.tick {
+		height: 36px;
+		--tick-y: 17px;
+		pointer-events: none;
 	}
-	.count {
+	.tick::after {
+		left: 1.5px;
+		right: 1.5px;
+		height: 1.5px;
+	}
+	.tick[aria-current="true"]::after {
+		top: calc(var(--tick-y) - 1px);
+		height: 3.5px;
+	}
+	.turn {
 		display: none;
 	}
 	.step {
 		width: 36px;
 		height: 36px;
+	}
+	/* Two lines that cross while the contents are open. */
+	.menu-button {
+		display: grid;
+		pointer-events: auto;
+	}
+	.menu-button i {
+		grid-area: 1 / 1;
+		width: 15px;
+		height: 1.5px;
+		border-radius: 1px;
+		background: currentColor;
+		transition:
+			translate 0.45s cubic-bezier(0.3, 1.3, 0.45, 1),
+			rotate 0.45s cubic-bezier(0.3, 1.3, 0.45, 1);
+	}
+	.menu-button i:first-child {
+		translate: 0 -3px;
+	}
+	.menu-button i:last-child {
+		translate: 0 3px;
+	}
+	.menu-button[aria-expanded="true"] i:first-child {
+		translate: 0 0;
+		rotate: 45deg;
+	}
+	.menu-button[aria-expanded="true"] i:last-child {
+		translate: 0 0;
+		rotate: -45deg;
+	}
+	/* Without scripts there are no contents: the way to the legal notice
+	   stands in the top row instead. */
+	.legal-link {
+		grid-column: 1;
+		grid-row: 1;
+		justify-self: start;
+		align-self: start;
+		margin: 15px 0 0 calc(var(--pad) - 6px);
+		padding: 9px 6px;
+		font-size: 11.5px;
+		letter-spacing: 0.16em;
+	}
+	.deck .legal-link {
+		display: none;
+	}
+
+	/* Two fingers zoom nothing on the one screen, the contents included,
+	   which lie over all of it: zoomed in there, the page could not be
+	   zoomed back once they closed. A page zoomed some other way
+	   (scripts/deck.ts, is-zoomed) can always be pinched back. */
+	.deck .halves {
+		touch-action: pan-y;
+	}
+	.deck.is-zoomed .halves,
+	.deck.is-zoomed .stage {
+		touch-action: auto;
+	}
+
+	/* The contents: the page's own split, moved. scripts/deck.ts puts the
+	   seam where the list on the paper ends and the block of glass round the
+	   links, so the paper comes down the screen and the glass follows, with
+	   the name on its side across the seam as for any sentence; the
+	   sentence shown leaves line by line and comes back the same way. */
+	.deck .menu {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		padding-top: 56px;
+		visibility: hidden;
+		pointer-events: none;
+		transition: visibility 0s 0.35s;
+		/* How tall a line of either list is. */
+		--row: clamp(26px, 5svh, 40px);
+	}
+	.is-menu .menu {
+		visibility: visible;
+		pointer-events: auto;
+		transition: none;
+	}
+	.menu-fin {
+		padding: 6px var(--pad) 12px var(--text-x);
+		/* At least as tall as the first name on its side. */
+		min-height: calc(var(--first-em, 2.75) * var(--spine) - 20px);
+	}
+	/* Android's own flash over what is tapped is a box across the line. */
+	.menu-button,
+	.menu-item,
+	.menu-link {
+		-webkit-tap-highlight-color: transparent;
+	}
+	.menu-item {
+		display: flex;
+		align-items: baseline;
+		gap: 12px;
+		width: 100%;
+		height: var(--row);
+		padding: 0;
+		border: 0;
+		background: none;
+		font-family: var(--serif);
+		line-height: var(--row);
+		text-align: left;
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.menu-fin li + li .menu-item {
+		border-top: 1px solid var(--ink-faint);
+	}
+	.menu-no {
+		flex: none;
+		width: 19px;
+		font-family: var(--sans);
+		font-size: 10.5px;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-soft);
+	}
+	.menu-name {
+		flex: none;
+		font-size: calc(var(--row) * 0.59);
+		letter-spacing: -0.005em;
+	}
+	.menu-kind {
+		align-self: center;
+		min-width: 0;
+		margin-left: auto;
+		font-size: min(13px, 3.3vw);
+		font-style: italic;
+		line-height: 1.1;
+		text-align: right;
+		color: var(--ink-soft);
+	}
+	.menu-item[aria-current="true"] .menu-name {
+		font-style: italic;
+	}
+	.menu-item[aria-current="true"] .menu-no {
+		color: var(--ink);
+	}
+	.menu-tech {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		margin: 0 10px;
+		padding: 12px calc(var(--pad) - 10px) 14px calc(var(--text-x) - 10px);
+		/* Tall enough for the surname on its side. */
+		min-height: calc(var(--last-em, 5.4) * var(--spine) + 30px);
+	}
+	.menu-link {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		height: var(--row);
+		font-family: var(--sans);
+		font-size: calc(var(--row) * 0.5);
+		font-weight: 600;
+		letter-spacing: -0.016em;
+		text-decoration: none;
+		color: var(--glass-ink);
+	}
+	.menu-tech li + li .menu-link {
+		border-top: 1px solid #1215211f;
+	}
+	.menu-link::after {
+		content: "";
+		width: 7px;
+		height: 7px;
+		margin-right: 3px;
+		border: solid currentColor;
+		border-width: 1.5px 1.5px 0 0;
+		rotate: 45deg;
+		opacity: 0.45;
+	}
+	/* The lines of both lists come in one after another (--i), after the
+	   paper, and go at once. */
+	.menu-item,
+	.menu-link {
+		opacity: 0;
+		translate: 0 12px;
+		transition:
+			opacity 0.2s ease,
+			translate 0.3s ease;
+	}
+	.is-menu .menu-item,
+	.is-menu .menu-link {
+		--wait: calc(0.24s + var(--i, 0) * 0.035s);
+		opacity: 1;
+		translate: 0 0;
+		transition:
+			opacity 0.5s ease var(--wait),
+			translate 0.85s cubic-bezier(0.16, 0.8, 0.24, 1) var(--wait);
+	}
+	/* Meanwhile the name lies on its side, and the links along the bottom,
+	   which the glass now holds, are away. */
+	.is-menu .name {
+		--turn: 1;
+	}
+	.tech-links {
+		transition: opacity 0.3s ease;
+	}
+	.is-menu .tech-links {
+		opacity: 0;
+		pointer-events: none;
+	}
+	/* A phone on its side: both lists in columns. */
+	@media (max-height: 520px) and (min-width: 560px) {
+		.menu-fin {
+			display: grid;
+			grid-auto-flow: column;
+			grid-template-rows: repeat(4, auto);
+			column-gap: 32px;
+		}
+		.menu-fin li:nth-child(5) .menu-item {
+			border-top: 0;
+		}
+		.menu-tech {
+			flex-flow: row wrap;
+			align-content: center;
+			column-gap: 32px;
+		}
+		.menu-tech li {
+			flex: 1 1 34%;
+		}
+		.menu-tech li:nth-child(2) .menu-link {
+			border-top: 0;
+		}
+	}
+
+	/* The print of the chart, on the opening's paper between the top row and
+	   the sentence (scripts/plate.ts places it and takes it away for the
+	   sentences and the contents). */
+	.plate {
+		position: absolute;
+		left: var(--plate-x, 0);
+		top: var(--plate-y, 0);
+		width: var(--plate-w, 0);
+		height: var(--plate-h, 0);
+		margin: 0;
+		display: block;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 0.3s ease;
+	}
+	.plate.is-placed:not(.is-away):has(.is-heat) {
+		opacity: 1;
+		transition: opacity 0.9s ease 0.4s;
+	}
+	.plate.is-off,
+	.fine .plate,
+	.plate-names {
+		display: none;
+	}
+	.plate-field {
+		--heat-zoom: 1.2;
 	}
 
 	.stage {
@@ -1249,7 +1530,7 @@ html.is-fit {
 		margin-top: 14px;
 	}
 
-	/* The opening: the labels of the halves, the sentence broken round the
+	/* The opening: the print of the chart, the sentence broken round the
 	   name, and room at the seam for the name itself. */
 	.slide-intro .fin-part,
 	.deck .slide-intro .fin-part {
@@ -1260,20 +1541,6 @@ html.is-fit {
 	.deck .slide-intro .r {
 		min-height: 0;
 		padding: calc(var(--name) * 0.95 + 16px) calc(var(--pad) - 10px) 26px;
-	}
-	.slide-intro .what,
-	.tag {
-		display: flex;
-		justify-content: space-between;
-		gap: 16px;
-	}
-	.slide-intro .what {
-		font-size: min(13px, 3.4vw);
-		letter-spacing: 0.2em;
-	}
-	.tag {
-		margin-bottom: 12px;
-		font-size: min(12.5px, 3.3vw);
 	}
 	.slide-intro .l {
 		margin-top: auto;
@@ -1404,26 +1671,39 @@ html.is-fit {
 	}
 }
 /* A phone: the paper, the two words across its end, and the glass under
-   them, down a page that scrolls. The field starts at the seam. */
+   them, on one screen that does not scroll: scripts/fine.ts turns --fit
+   down, and the type, the two words and the room between them with it,
+   until all of it fits. Without scripts the page scrolls. The field starts
+   at the seam. */
 @media (max-width: 959.98px) {
 	.fine {
 		grid-template-rows: auto auto auto 1fr auto;
-		--say: clamp(17px, 4.6vw, 20px);
+		--say: calc(clamp(17px, 4.6vw, 20px) * var(--fit, 1));
+		--name: calc(min(16vw, 104px) * var(--fit, 1));
 		--word: calc(var(--name) * 1.02);
 	}
 	.fine > * {
 		grid-column: 1;
 	}
 	.fine > .fin-top {
-		display: flex;
 		grid-row: 1;
-		padding: 16px var(--pad) 0;
-		font-size: min(13px, 3.4vw);
+		justify-self: stretch;
+		justify-content: flex-end;
+		height: auto;
+		/* The blocks of paper overlap by a pixel: sized by --fit they meet
+		   between pixels, and the field showed through as a hairline. */
+		margin: 0 0 -1px;
+		padding: 16px var(--pad) 1px;
 		background: var(--paper);
+	}
+	.fine .fine-head {
+		margin-bottom: calc(8px * var(--fit, 1));
+		font-size: calc(12.5px * (0.5 + 0.5 * var(--fit, 1)));
 	}
 	.fine-fin {
 		grid-row: 2;
-		padding: 30px var(--pad) 0;
+		margin-bottom: -1px;
+		padding: calc(26px * var(--fit, 1)) var(--pad) 1px;
 		background: var(--paper);
 	}
 	.fine-fin p,
@@ -1450,7 +1730,7 @@ html.is-fit {
 		translate: none;
 	}
 	.fine .name .first {
-		padding-top: 34px;
+		padding-top: calc(34px * var(--fit, 1));
 		padding-bottom: 0.06em;
 		background: var(--paper);
 		box-shadow:
@@ -1468,17 +1748,52 @@ html.is-fit {
 		grid-row: 4 / 6;
 		margin-top: calc(var(--word) * -1);
 	}
+	/* One screen: the field runs on below it, for Safari's toolbar. */
+	.is-fit .fine .ground-glass {
+		bottom: auto;
+		margin-bottom: -160px;
+	}
 	.fine-tech {
 		grid-row: 4;
 		align-self: start;
 		margin: calc(var(--word) * -1) 10px 0;
-		padding: calc(var(--word) + 14px) calc(var(--pad) - 10px) 24px;
+		padding: calc(var(--word) + 14px * var(--fit, 1)) calc(var(--pad) - 10px) calc(24px * var(--fit, 1));
 		border-radius: 0 0 26px 26px;
 	}
 	.fine .tech-links {
 		grid-row: 5;
-		padding-top: 22px;
-		padding-bottom: 22px;
+		padding-top: 14px;
+		padding-bottom: 14px;
+	}
+	/* A phone on its side: the parts of each half side by side, and the
+	   two words smaller. */
+	@media (max-height: 520px) and (min-width: 560px) {
+		.fine {
+			--name: calc(11vh * var(--fit, 1));
+		}
+		.fine-fin,
+		.fine-tech {
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(0, 1fr);
+			column-gap: 28px;
+		}
+		.fine section + section {
+			margin-top: 0;
+		}
+		.fine > .fin-top {
+			padding-top: 12px;
+		}
+		.fine-fin {
+			padding-top: 0;
+		}
+		.fine .name .first {
+			padding-top: calc(12px * var(--fit, 1));
+		}
+		.fine .tech-links {
+			padding-top: 8px;
+			padding-bottom: 8px;
+		}
 	}
 }
 
