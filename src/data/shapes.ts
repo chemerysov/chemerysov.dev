@@ -57,11 +57,14 @@ const quality = (x: number, z: number) => {
 	const from = 0.02 + 0.3 * r;
 	return (0.3 + 0.56 * r) * (1 - Math.exp(-(9 - 5.5 * r) * Math.max(t - from, 0))) * ends(0.84, z);
 };
-const runway = (x: number, z: number) => {
-	const t = (x + 0.78) / 1.5;
-	const burn = 0.62 + 0.34 * z;
-	const cash = 0.34 - burn * t + 0.3 * smoothstep(0.3, 0.345, t) + 0.36 * smoothstep(0.62, 0.665, t);
-	return Math.max(cash, 0) * smoothstep(-0.16, 0.02, t) * ends(0.84, z);
+const venture = (x: number, z: number) => {
+	const hill = (atX: number, atZ: number, wide: number, deep: number) => g(x, atX, wide) * g(z, atZ, deep);
+	const peak = 0.62 * hill(0.3, -0.16, 0.085, 0.15) + 0.3 * hill(0.27, -0.12, 0.2, 0.32);
+	const first = 0.44 * hill(-0.4, 0.14, 0.11, 0.19);
+	const lesser =
+		0.3 * hill(-0.14, -0.5, 0.1, 0.15) + 0.25 * hill(0.04, 0.5, 0.1, 0.14) + 0.21 * hill(0.62, 0.34, 0.09, 0.16) + 0.18 * hill(-0.66, -0.34, 0.08, 0.17);
+	const low = 0.07 * hill(0, 0, 0.5, 0.55);
+	return (peak + first + lesser + low) * ends(0.84, z);
 };
 const claim = (x: number, z: number) => {
 	const t = (x + 0.72) / 1.44;
@@ -79,7 +82,7 @@ const returns = (x: number, z: number) => {
 	return (0.06 + 0.62 * Math.exp((-(5.2 - 4.3 * deep) * s) / 7)) * smoothstep(-0.2, 0.02, t) * ends(0.84, z);
 };
 
-const shapes = [value, jcurve, pair, visits, retention, quality, runway, claim, returns];
+const shapes = [value, jcurve, pair, visits, retention, quality, venture, claim, returns];
 
 // A shape as a small chart: three of its curves, the back one first, each a
 // closed outline whose foot lies under the picture, so that a curve filled

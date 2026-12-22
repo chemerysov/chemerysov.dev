@@ -128,7 +128,7 @@ export const lines: Line[] = [
 		short: "Start-\u2060ups",
 		kind: ["co-\u2060founder"],
 		shape: 6,
-		figure: ["Cash runway by burn rate", "lifted by grants"],
+		figure: ["A start-\u2060up’s chance of success", "by problem and solution"],
 		fin: "I co-\u2060founded two start-\u2060ups, TouchGuide and Gradder, and we won grants from UNICEF and the Diamond\u00a0Challenge. As our main presenter I learned to prepare every detail, then put the notes aside and speak to the person across the table about the problem we were solving.",
 		tech: "TouchGuide was a navigation device for blind people. Gradder was software for running schools, and with it we completed Y Combinator’s Online Startup School. Interviews in the places where blind people meet showed me our device was not what they needed most.",
 	},

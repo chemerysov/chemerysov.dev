@@ -4,8 +4,8 @@
 // sentence of the page has its own shape (data/cv.ts says which): what a
 // share may be worth, a fund's J-curve, the risk of two holdings kept together,
 // time on a page, cohorts' retention, quality against file size, a
-// start-up's runway and diminishing returns; the legal notice has what a
-// legal claim may pay. No axes and no labels.
+// start-up's chance of success and diminishing returns; the legal notice has
+// what a legal claim may pay. No axes and no labels.
 //
 // It answers the person reading. It turns slowly, all the way round, and
 // breathes. Held with a mouse's button on either chart and dragged, it turns
@@ -77,7 +77,7 @@ const POSES: [number, number][] = [
 	[0.4, 0.98],
 	[0.36, 1],
 	[0.46, 1.02],
-	[0.42, 0.97],
+	[0.5, 0.97],
 	[0.42, 1],
 	[0.4, 1],
 ];
@@ -203,14 +203,23 @@ float quality(float x, float z) {
 	float q = (0.3 + 0.56 * r) * (1.0 - exp(-(9.0 - 5.5 * r) * max(t - from, 0.0)));
 	return q * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
-// A start-up's cash runway by burn rate, the fastest in front, lifted twice
-// by a grant: burning slowly the grants pile up, and burning fast each one
-// only just arrives in time.
-float runway(float x, float z) {
-	float t = (x + 0.78) / 1.5;
-	float burn = 0.62 + 0.34 * z;
-	float cash = 0.34 - burn * t + 0.3 * smoothstep(0.3, 0.345, t) + 0.36 * smoothstep(0.62, 0.665, t);
-	return max(cash, 0.0) * smoothstep(-0.16, 0.02, t) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
+// A start-up's chance of success, by the problem it takes on, across, and
+// what it builds for it, in depth. Most pairs fail and lie near the floor.
+// The first idea stands on a hill of its own, from which every small change
+// leads down; the high peak is a different problem, across a valley, with
+// lesser hills around the two.
+float hill(vec2 p, vec2 at, vec2 size) {
+	vec2 d = (p - at) / size;
+	return exp(-0.5 * dot(d, d));
+}
+float venture(float x, float z) {
+	vec2 p = vec2(x, z);
+	float peak = 0.62 * hill(p, vec2(0.3, -0.16), vec2(0.085, 0.15)) + 0.3 * hill(p, vec2(0.27, -0.12), vec2(0.2, 0.32));
+	float first = 0.44 * hill(p, vec2(-0.4, 0.14), vec2(0.11, 0.19));
+	float lesser = 0.3 * hill(p, vec2(-0.14, -0.5), vec2(0.1, 0.15)) + 0.25 * hill(p, vec2(0.04, 0.5), vec2(0.1, 0.14))
+		+ 0.21 * hill(p, vec2(0.62, 0.34), vec2(0.09, 0.16)) + 0.18 * hill(p, vec2(-0.66, -0.34), vec2(0.08, 0.17));
+	float low = 0.07 * hill(p, vec2(0.0), vec2(0.5, 0.55));
+	return (peak + first + lesser + low) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
 // What a legal claim may pay, for the legal notice, as trial nears: far
 // from it, at the back, nearly every outcome is a settlement somewhere in
@@ -249,7 +258,7 @@ float height(float x, float z) {
 	if (w[3] != 0.0) h += w[3] * visits(x, z);
 	if (w[4] != 0.0) h += w[4] * retention(x, z);
 	if (w[5] != 0.0) h += w[5] * quality(x, z);
-	if (w[6] != 0.0) h += w[6] * runway(x, z);
+	if (w[6] != 0.0) h += w[6] * venture(x, z);
 	if (w[7] != 0.0) h += w[7] * claim(x, z);
 	if (w[8] != 0.0) h += w[8] * returns(x, z);
 	h = max(h, 0.0);
