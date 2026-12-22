@@ -1,10 +1,12 @@
 /* Two halves: finance on paper to the left, technology on a field of colour
-   to the right, with the name split where they meet. Below it, one sentence
-   at a time for each piece of work, stepped through in place: it starts on
-   the paper and finishes in a block of liquid glass that sits flush against
-   the seam and is rounded at its far corners. Below 960px it is the same
-   split turned on its side, still one screen: the paper above, the glass
-   below, the name across the seam, and the sentences stepping in place. */
+   to the right, with the name split where they meet. Under it, stepped
+   through in place: first the sentence that explains the page, alone over one
+   chart cut at the seam, in ink on the paper and in colour on the field; then
+   each piece of work, its finance half on the paper and its technology half
+   in a block of liquid glass that sits flush against the seam and is rounded
+   at its far corners. Below 960px it is the same split turned on its side,
+   still one screen: the paper above, the glass below, the name across the
+   seam. */
 
 :root {
 	--paper: #f3ede1;
@@ -31,9 +33,7 @@
 	color-scheme: light;
 }
 /* Selected text on the glass half: the amber of the chart's peaks. */
-.tech-top,
 .name .last,
-.intro-tech,
 .r,
 .pills,
 .missing-tech {
@@ -125,22 +125,8 @@ button {
 	color: var(--glass-ink);
 }
 
-/* Labels at the top of each half */
+/* The small headings of the legal notice's glass half */
 
-.side-top {
-	position: relative;
-	display: flex;
-	justify-content: space-between;
-	gap: 16px;
-	line-height: 1.3;
-}
-.fin-top {
-	font-size: 13px;
-	letter-spacing: 0.22em;
-	text-transform: uppercase;
-	color: var(--ink-soft);
-}
-.tech-top,
 .fine-tech .fine-head {
 	font-size: 12.5px;
 	font-family: var(--sans);
@@ -157,12 +143,9 @@ button {
 
 :root {
 	/* scripts/deck.ts turns --fit down from 1 until the page is one screen. */
-	--say: calc(clamp(25px, min(2.4vw, 3.9vh), 38px) * var(--fit, 1));
-	--say-line: round(var(--say) * 1.3, 1px);
-	--intro: calc(clamp(22px, min(1.9vw, 3vh), 29px) * var(--ease, 1));
-	--intro-line: round(var(--intro) * 1.3, 1px);
+	--say: calc(clamp(22px, min(2.1vw, 3.5vh), 34px) * var(--fit, 1));
+	--say-line: round(var(--say) * 1.34, 1px);
 }
-.intro-fin,
 .l,
 .fine-fin p {
 	font-size: var(--say);
@@ -171,7 +154,6 @@ button {
 	text-wrap: balance;
 	color: var(--ink);
 }
-.intro-tech,
 .r .say,
 .fine-tech p {
 	font-family: var(--sans);
@@ -182,18 +164,6 @@ button {
 	text-wrap: pretty;
 	color: var(--glass-ink);
 }
-.intro-fin {
-	font-style: italic;
-	font-size: var(--intro);
-	line-height: var(--intro-line);
-}
-.intro-tech {
-	font-size: calc(var(--intro) * 0.9);
-	line-height: var(--intro-line);
-	font-weight: 560;
-}
-
-.what,
 .fine-head {
 	margin-bottom: 16px;
 	font-size: 12.5px;
@@ -203,11 +173,6 @@ button {
 	text-transform: uppercase;
 	color: var(--ink-soft);
 }
-.what .years {
-	margin-right: 0.9em;
-	font-variant-numeric: lining-nums;
-}
-
 /* Liquid glass: a block that blurs and brightens what lies behind it, with a
    rim of light thickest where light would catch it. Under a mouse the light
    moves to the pointer (scripts/glass.ts). */
@@ -378,9 +343,10 @@ button {
 	user-select: none;
 	background: var(--field);
 	/* Where the chart that glows on it stands (scripts/heat.ts): its middle,
-	   as a share of the field's height from the top, and how much smaller it
-	   is drawn. */
+	   as shares of the field's height from the top and of its width from the
+	   left, and how much smaller it is drawn. */
 	--heat-y: 0.57;
+	--heat-x: 0.5;
 	--heat-zoom: 1;
 }
 /* On the home page the chart fills the half: its peaks rise behind the name,
@@ -417,10 +383,9 @@ button {
 		var(--field);
 }
 
-/* The paper's print of the chart: the same curves in ink, loose in the
-   empty corner of the paper half and level with the name, and the name of
-   the shape as a small note on the line of the sentence under the name.
-   scripts/plate.ts places both; side by side only. */
+/* The paper's print of the chart: the same curves in ink. scripts/plate.ts
+   says where it stands and scripts/heat.ts draws it there, fading into the
+   paper on every side. */
 .plate {
 	display: none;
 }
@@ -428,16 +393,8 @@ button {
 	position: absolute;
 	inset: 0;
 	background: none;
-	--heat-anchor: none;
-	--heat-y: var(--plate-at, 0.5);
-	--heat-zoom: 1.34;
-	/* It fades into the paper on every side, with no edge, and early at its
-	   foot, where what it is called comes up. */
-	-webkit-mask-image: linear-gradient(90deg, #0000, #000 16%, #000 86%, #0000), linear-gradient(#0000, #000 12%, #000 64%, #0000 92%);
-	-webkit-mask-composite: source-in;
-	mask-image: linear-gradient(90deg, #0000, #000 16%, #000 86%, #0000), linear-gradient(#0000, #000 12%, #000 64%, #0000 92%);
-	mask-composite: intersect;
 }
+/* What the shape is called, a small note at the print's foot. */
 .plate-names {
 	position: absolute;
 	left: var(--plate-note-x, 0);
@@ -447,18 +404,11 @@ button {
 	font-style: italic;
 	line-height: 1.3;
 	letter-spacing: 0.01em;
-	/* On one line where the print is wide enough, and never as far as the
-	   sentence under the name. */
 	width: max-content;
-	max-width: calc(var(--plate-w, 100vw) - var(--plate-note-x, 0px) + 18px);
 	color: var(--ink-soft);
 }
-/* Where it takes two lines, the second is what the shape is set out by. */
-.plate-by {
-	display: inline-block;
-}
-/* What the shape is called shows only while the pointer is on the print,
-   coming up from a little below; without a pointer it stays, faint. */
+/* It shows only while the pointer is on the print, coming up from a little
+   below; without a pointer it stays, faint. */
 .plate-names > span {
 	grid-area: 1 / 1;
 	opacity: 0;
@@ -481,12 +431,19 @@ button {
 	}
 }
 
-/* The legal notice's hidden copy of the home page's sentence, which places
-   its print of the chart where the home page's stands. */
+/* The legal notice's hidden copy of the home page's first name, set as the
+   name is, which keeps its print of the chart as far from the seam as the
+   home page's. */
 .plate-probe {
 	position: absolute;
-	left: 0;
-	right: 0;
+	right: 50%;
+	top: 0;
+	padding-right: 0.1em;
+	font-size: var(--name);
+	font-style: italic;
+	letter-spacing: -0.02em;
+	font-variation-settings: "opsz" 72;
+	white-space: nowrap;
 	visibility: hidden;
 	pointer-events: none;
 }
@@ -533,8 +490,8 @@ button {
 		0 30px 80px -34px #23285a66;
 }
 
-/* Stepping through the sentences (scripts/deck.ts): the ticks, the arrows and
-   where the count stands. Shown only once the script runs. */
+/* Stepping through the work (scripts/deck.ts): the ticks. Shown only once the
+   script runs. */
 
 .steps {
 	display: flex;
@@ -577,12 +534,6 @@ button {
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
-.turn {
-	display: flex;
-	flex: none;
-	align-items: center;
-	gap: 6px;
-}
 .tick::after {
 	content: "";
 	position: absolute;
@@ -618,32 +569,14 @@ button {
 		border-color 0.25s,
 		background-color 0.25s;
 }
-.step svg {
-	width: 15px;
-	height: 15px;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 1.5;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-}
 /* A phone's contents and the button that opens them (Menu.astro). */
 .menu,
 .menu-button {
 	display: none;
 }
-.count {
-	min-width: 56px;
-	text-align: center;
-	font-size: 14px;
-	font-weight: 600;
-	font-variant-numeric: tabular-nums;
-	letter-spacing: 0.04em;
-	opacity: 0.7;
-}
-.count b {
-	font-weight: 700;
-	opacity: 1;
+/* The mark on a computer's opening that leads on to the work. */
+.cue {
+	display: none;
 }
 @media (hover: hover) and (pointer: fine) {
 	.step:hover {
@@ -688,7 +621,6 @@ button {
 .deck .slide.is-leaving {
 	visibility: visible;
 }
-.deck .what,
 .deck .w,
 .deck .r-links {
 	opacity: 0;
@@ -697,10 +629,6 @@ button {
 .deck .w {
 	display: inline-block;
 }
-.deck .what {
-	--i: -1;
-}
-.deck .is-current .what,
 .deck .is-current .w,
 .deck .is-current .r-links {
 	--wait: calc(0.2s + var(--late, 0s) + var(--i, 0) * 0.05s);
@@ -711,7 +639,6 @@ button {
 		translate 0.9s cubic-bezier(0.16, 0.8, 0.24, 1) var(--wait),
 		filter 0.55s ease var(--wait);
 }
-.deck .is-leaving .what,
 .deck .is-leaving .w,
 .deck .is-leaving .r-links {
 	--wait: calc(var(--i, 0) * 0.02s + 0.02s);
@@ -723,11 +650,9 @@ button {
 }
 /* With a mouse, on a computer, the lines also come into focus as they arrive. */
 @media (hover: hover) and (pointer: fine) {
-	.deck .what,
 	.deck .w {
 		filter: blur(5px);
 	}
-	.deck .is-current .what,
 	.deck .is-current .w {
 		filter: blur(0);
 	}
@@ -785,9 +710,7 @@ html.is-fit {
 /* Side by side, from 960px */
 
 @media (min-width: 960px) {
-	/* The sentence that explains the page stays under the name, not among
-	   the sentences stepped through. */
-	.slide.slide-intro,
+	/* The opening has no step of its own: a scroll back leads to it. */
 	.tick-intro {
 		display: none;
 	}
@@ -799,23 +722,30 @@ html.is-fit {
 		overscroll-behavior-y: none;
 	}
 
-	/* One screen: the name, the sentence and the way through them. Paper of
-	   its own, since the page's colour turns to the field's past the middle
-	   of a scroll (scripts/page.ts). */
+	/* One screen: the name, the sentence or the piece of work, and the way
+	   through them. Paper of its own, since the page's colour turns to the
+	   field's past the middle of a scroll (scripts/page.ts). */
 	.halves {
 		position: relative;
 		isolation: isolate;
 		background: var(--paper);
 		display: grid;
-		grid-template-columns: 1fr 1fr;
-		grid-template-rows: auto auto auto 1fr auto;
+		/* Exact halves, whatever stands in them. */
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-rows: auto 1fr auto;
 		min-height: 100vh;
 		min-height: 100svh;
+		/* Where the opening's chart stands, the same on both halves: its
+		   middle, as a share of the page's height, and how large it is. */
+		--open-y: 0.61;
+		--open-zoom: 0.98;
 	}
-	/* In a low window the type gives way first, then the name with it. */
+	/* In a low window the type gives way first, then the name with it. The
+	   opening's sentence is sized to keep each half on one line. */
 	:root {
 		--ease: min(1, var(--fit, 1) + 0.25);
 		--name: calc(clamp(64px, 8.2vw, 136px) * var(--ease));
+		--open: calc(min((50vw - 100px) / 14.2, 6.4vh, 50px) * var(--ease));
 	}
 	.ground-glass {
 		grid-column: 2;
@@ -836,31 +766,23 @@ html.is-fit {
 			-1px 0 0 #0000000d,
 			0 0 14px #ffffffa6;
 	}
-
-	.fin-top,
-	.tech-top {
-		grid-row: 1;
-		padding-top: 30px;
-	}
-	.fin-top {
-		grid-column: 1;
-		padding-left: 56px;
-		padding-right: 64px;
-	}
-	.tech-top {
-		grid-column: 2;
-		padding-left: 56px;
-		padding-right: calc(var(--edge) + 44px);
+	/* On the opening the chart stands with its middle on the seam, the half
+	   of it that falls on the paper printed there (scripts/plate.ts). */
+	.deck .halves:not(.is-work) .ground-glass .field {
+		--heat-anchor: none;
+		--heat-y: var(--open-y);
+		--heat-x: 0;
+		--heat-zoom: var(--open-zoom);
 	}
 
 	.name {
 		grid-column: 1 / -1;
-		grid-row: 2;
+		grid-row: 1;
 		z-index: 2;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		align-items: baseline;
-		margin-top: 26px;
+		margin-top: clamp(24px, 4.6vh, 46px);
 	}
 	.name .first {
 		text-align: right;
@@ -870,69 +792,52 @@ html.is-fit {
 		padding-left: 0.08em;
 	}
 
-	/* Each half's text keeps to about 600px and stays near the seam. */
-	.intro-fin,
-	.fin-part,
+	/* Each half's text keeps to about 600px and stays near the seam. In a
+	   narrow window the steps give up their margin, then some of their size,
+	   to stay on the paper. */
 	.steps {
-		padding-left: max(56px, calc(100% - 40px - 600px));
+		--tick: min(clamp(14px, 1.08vw, 15.5px), (50vw - 198px) / 24.33);
+		--steps-pad: clamp(16px, 50vw - 553px, 56px);
+		padding-left: max(var(--steps-pad), calc(100% - 40px - 600px));
 		padding-right: 40px;
 	}
-	.intro-tech,
 	.tech-links {
 		padding-left: 40px;
 		padding-right: max(calc(var(--edge) + 44px), calc(100% - 40px - 600px));
 	}
 
-	.intro-line {
-		grid-column: 1 / -1;
-		grid-row: 3;
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		align-items: baseline;
-		margin-top: 20px;
-	}
-	.intro-fin {
-		text-align: right;
-	}
-
+	/* The work stands in the middle of the room under the name. */
 	.stage {
 		grid-column: 1 / -1;
-		grid-row: 4;
-		align-self: center;
-		padding: calc(48px * var(--fit, 1)) 0;
+		grid-row: 2;
+		align-content: center;
+		padding: calc(40px * var(--fit, 1)) 0;
 	}
 	.slide {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		align-items: baseline;
 	}
 	.deck .slide {
 		align-self: start;
 	}
-	.stage:not(.deck *) .slide:not(.slide-intro) + .slide {
+	.stage:not(.deck *) .slide + .slide {
 		margin-top: 64px;
 	}
-	/* The label above, then the two halves starting on the same line. */
+	/* The two halves start on the same line. */
 	.fin-part {
 		display: contents;
 	}
-	.what {
+	.l {
 		grid-column: 1;
 		grid-row: 1;
 		text-align: right;
 		padding-left: max(56px, calc(100% - 40px - 600px));
 		padding-right: 40px;
 	}
-	.l {
-		grid-column: 1;
-		grid-row: 2;
-		text-align: right;
-		padding-left: max(56px, calc(100% - 40px - 600px));
-		padding-right: 40px;
-	}
 	.r {
 		grid-column: 2;
-		grid-row: 2;
+		grid-row: 1;
 		margin-right: max(calc(var(--edge) + 26px), calc(100% - 680px));
 		padding: 28px 40px 30px;
 	}
@@ -940,9 +845,54 @@ html.is-fit {
 	.slab {
 		border-radius: 0 30px 30px 0;
 	}
+
+	/* The opening: the sentence alone, right under the name, a line to each
+	   half, with no glass. The block of glass waits shut at the seam and
+	   comes out of it with the first piece of work. */
+	.deck .slide-intro {
+		/* Out of the grid's one cell, which is centred: measured from the
+		   stage's own top. */
+		grid-area: auto;
+		position: absolute;
+		inset: calc(20px * var(--ease)) 0 auto;
+	}
+	.deck .slide-intro .l,
+	.deck .slide-intro .say {
+		line-height: 1.2;
+		white-space: nowrap;
+	}
+	.deck .slide-intro .l {
+		padding-left: 0;
+		font-size: var(--open);
+		font-style: italic;
+	}
+	.deck .slide-intro .r {
+		margin-right: 0;
+		padding: 0 40px;
+	}
+	.deck .slide-intro .say {
+		font-size: calc(var(--open) * 0.9);
+		font-weight: 560;
+	}
+	.deck .is-set .slab {
+		transition:
+			height 0.8s cubic-bezier(0.3, 1.3, 0.45, 1),
+			top 0.8s cubic-bezier(0.3, 1.3, 0.45, 1),
+			width 0.95s cubic-bezier(0.5, 0, 0.15, 1) 0.1s,
+			opacity 0.2s ease 0.1s;
+	}
+	.deck .halves:not(.is-work) .slab {
+		opacity: 0;
+		transition:
+			height 0.8s cubic-bezier(0.3, 1.3, 0.45, 1),
+			top 0.8s cubic-bezier(0.3, 1.3, 0.45, 1),
+			width 0.6s cubic-bezier(0.5, 0, 0.2, 1),
+			opacity 0.2s ease 0.4s;
+	}
+
 	.steps,
 	.tech-links {
-		grid-row: 5;
+		grid-row: 3;
 		align-self: end;
 		padding-bottom: 34px;
 	}
@@ -968,12 +918,13 @@ html.is-fit {
 		font-style: italic;
 		letter-spacing: 0;
 	}
+	/* The print's canvas is the whole paper half. */
 	.plate {
 		position: absolute;
-		left: var(--plate-x);
-		top: var(--plate-y);
-		width: var(--plate-w);
-		height: var(--plate-h);
+		left: 0;
+		top: 0;
+		width: 50%;
+		height: 100%;
 		margin: 0;
 		display: block;
 		pointer-events: none;
@@ -990,20 +941,36 @@ html.is-fit {
 		opacity: 1;
 		transition: opacity 1s ease;
 	}
-	/* The sentences by name, each under its tick with the kind of work it
-	   was in small italics, and the arrows below them. */
+	/* The pieces of work by name, each under its tick with the kind of work
+	   it was in small italics. The opening has none: they come up with the
+	   first piece of work. */
 	.steps {
 		grid-column: 1;
-		flex-flow: column;
-		align-items: flex-end;
-		gap: 6px;
+		justify-content: flex-end;
 		color: var(--ink);
+		transition:
+			opacity 0.6s ease 0.5s,
+			translate 0.9s cubic-bezier(0.16, 0.8, 0.24, 1) 0.5s;
+	}
+	.deck .halves:not(.is-work) .steps {
+		visibility: hidden;
+		opacity: 0;
+		translate: 0 16px;
+		transition:
+			opacity 0.25s ease,
+			translate 0.3s ease,
+			visibility 0s 0.3s;
 	}
 	.ticks {
 		flex: 0 1 auto;
 		justify-content: flex-end;
 		align-items: flex-start;
-		gap: clamp(11px, 1.15vw, 18px);
+		/* What the names leave of the half: together they are about 24.33
+		   times their size and 104px wide. */
+		gap: min(
+			clamp(11px, 1.15vw, 18px),
+			(50vw - 146px - var(--steps-pad) - 24.33 * var(--tick)) / 6
+		);
 		margin-right: 0;
 	}
 	.ticks li {
@@ -1014,7 +981,7 @@ html.is-fit {
 		padding: 10px 0 3px;
 		text-align: left;
 		font-family: var(--serif);
-		font-size: clamp(14px, 1.08vw, 15.5px);
+		font-size: var(--tick);
 		font-weight: 500;
 		line-height: 1.3;
 		--tick-y: 1px;
@@ -1036,7 +1003,7 @@ html.is-fit {
 	}
 	.tick-kind {
 		margin-top: 2px;
-		font-size: clamp(10.5px, 0.8vw, 11.5px);
+		font-size: min(clamp(10.5px, 0.8vw, 11.5px), 0.75em);
 		font-style: italic;
 		font-weight: 400;
 		line-height: 1.22;
@@ -1051,16 +1018,60 @@ html.is-fit {
 	.tick[aria-current="true"] .tick-kind {
 		opacity: 0.8;
 	}
-	.count {
-		font-family: var(--serif);
-		font-size: 16px;
-		font-weight: 500;
-	}
-	.count b {
-		font-weight: 600;
-	}
 	.tech-links {
 		grid-column: 2;
+	}
+	/* The opening's way on: a small mark on the seam, at the foot of the
+	   page, that sinks a little and comes back. */
+	.deck .cue {
+		position: absolute;
+		left: 50%;
+		bottom: 28px;
+		z-index: 3;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin-left: -22px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--ink);
+		cursor: pointer;
+		transition: opacity 0.6s ease 0.6s;
+	}
+	.cue svg {
+		width: 20px;
+		height: 12px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		opacity: 0.6;
+		animation: cue 2.8s ease-in-out infinite;
+		transition: opacity 0.25s;
+	}
+	.deck .is-work .cue {
+		visibility: hidden;
+		opacity: 0;
+		transition:
+			opacity 0.2s ease,
+			visibility 0s 0.2s;
+	}
+}
+@media (hover: hover) and (pointer: fine) {
+	.cue:hover svg {
+		opacity: 1;
+	}
+}
+@keyframes cue {
+	from,
+	to {
+		translate: 0 -3px;
+	}
+	50% {
+		translate: 0 4px;
 	}
 }
 
@@ -1110,30 +1121,6 @@ html.is-fit {
 		html:not(.is-fit) .halves {
 			padding-bottom: 84px;
 		}
-	}
-	.halves > .tech-top,
-	.intro-line {
-		display: none;
-	}
-	/* Of the halves' labels only where stays, in the top row before the
-	   button. */
-	.halves > .fin-top {
-		grid-column: 1;
-		grid-row: 1;
-		z-index: 3;
-		justify-self: end;
-		align-self: start;
-		align-items: center;
-		height: 36px;
-		margin: 14px var(--pad) 0 0;
-		font-size: min(11.5px, 3vw);
-		letter-spacing: 0.16em;
-	}
-	.deck .halves > .fin-top {
-		margin-right: calc(var(--pad) + 48px);
-	}
-	.halves > .fin-top span:first-child {
-		display: none;
 	}
 	.ground-glass {
 		position: absolute;
@@ -1204,9 +1191,6 @@ html.is-fit {
 	.tick[aria-current="true"]::after {
 		top: calc(var(--tick-y) - 1px);
 		height: 3.5px;
-	}
-	.turn {
-		display: none;
 	}
 	.step {
 		width: 36px;
@@ -1447,9 +1431,9 @@ html.is-fit {
 	   sentences and the contents). */
 	.plate {
 		position: absolute;
-		left: var(--plate-x, 0);
+		left: 0;
 		top: var(--plate-y, 0);
-		width: var(--plate-w, 0);
+		width: 100%;
 		height: var(--plate-h, 0);
 		margin: 0;
 		display: block;
@@ -1466,10 +1450,6 @@ html.is-fit {
 	.plate-names {
 		display: none;
 	}
-	.plate-field {
-		--heat-zoom: 1.2;
-	}
-
 	.stage {
 		grid-row: 2;
 		align-self: start;
@@ -1492,16 +1472,6 @@ html.is-fit {
 		min-height: calc(var(--first-em, 2.75) * var(--spine) + 22px);
 		padding-left: var(--text-x);
 		background: none;
-	}
-	/* Tracked closely enough for the longest label to keep to one line
-	   beside the name. */
-	.what {
-		margin-bottom: 10px;
-		font-size: min(12px, 2.85vw);
-		letter-spacing: 0.045em;
-	}
-	.what .years {
-		margin-right: 0.7em;
 	}
 	/* Stacked, the halves keep line heights of their own. */
 	.l {
@@ -1659,9 +1629,9 @@ html.is-fit {
 @media (min-width: 960px) {
 	.fine-fin,
 	.fine-tech {
-		grid-row: 4;
+		grid-row: 2;
 		align-self: baseline;
-		margin-top: 64px;
+		margin-top: 112px;
 	}
 	.fine-fin {
 		grid-column: 1;
@@ -1694,25 +1664,16 @@ html.is-fit {
 	.fine > * {
 		grid-column: 1;
 	}
-	.fine > .fin-top {
-		grid-row: 1;
-		justify-self: stretch;
-		justify-content: flex-end;
-		height: auto;
-		/* The blocks of paper overlap by a pixel: sized by --fit they meet
-		   between pixels, and the field showed through as a hairline. */
-		margin: 0 0 -1px;
-		padding: 16px var(--pad) 1px;
-		background: var(--paper);
-	}
 	.fine .fine-head {
 		margin-bottom: calc(8px * var(--fit, 1));
 		font-size: calc(12.5px * (0.5 + 0.5 * var(--fit, 1)));
 	}
+	/* The blocks of paper overlap by a pixel: sized by --fit they meet
+	   between pixels, and the field showed through as a hairline. */
 	.fine-fin {
 		grid-row: 2;
 		margin-bottom: -1px;
-		padding: calc(26px * var(--fit, 1)) var(--pad) 1px;
+		padding: calc(22px + 26px * var(--fit, 1)) var(--pad) 1px;
 		background: var(--paper);
 	}
 	.fine-fin p,
@@ -1790,11 +1751,8 @@ html.is-fit {
 		.fine section + section {
 			margin-top: 0;
 		}
-		.fine > .fin-top {
-			padding-top: 12px;
-		}
 		.fine-fin {
-			padding-top: 0;
+			padding-top: 16px;
 		}
 		.fine .name .first {
 			padding-top: calc(12px * var(--fit, 1));
@@ -1993,12 +1951,6 @@ html.is-fit {
 .missing-fin {
 	background: var(--paper);
 	padding: 30px 64px 0 56px;
-}
-.missing-fin .side-top {
-	font-size: 13px;
-	letter-spacing: 0.22em;
-	text-transform: uppercase;
-	color: var(--ink-soft);
 }
 .missing-tech {
 	display: flex;
@@ -2339,6 +2291,9 @@ html.is-fit {
 		transition: none !important;
 		translate: none !important;
 		filter: none !important;
+	}
+	.cue svg {
+		animation: none;
 	}
 	/* The paper and the name are placed by their own moves, so those stay. */
 	.deck .halves::before,

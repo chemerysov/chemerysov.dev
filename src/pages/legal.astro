@@ -5,7 +5,7 @@
 // and the requests the built pages make); change them together.
 import Base from "../layouts/Base.astro";
 import Field from "../components/Field.astro";
-import { person, intro } from "../data/cv";
+import { person } from "../data/cv";
 
 const mail = `mailto:${person.email}`;
 ---
@@ -14,12 +14,10 @@ const mail = `mailto:${person.email}`;
 	<main class="page">
 		<div class="halves fine" data-chart="7">
 			<div class="ground-glass"><Field pane={false} /></div>
-			<p class="side-top fin-top"><span>Finance</span><span>{person.town}, UK</span></p>
-			<p class="side-top tech-top"><span>chemerysov.dev</span><span>Technology</span></p>
 			<figure class="plate" aria-hidden="true">
 				<div class="field plate-field"><canvas class="heat"></canvas></div>
 				<figcaption class="plate-names">
-					<span class="is-current">Possible payouts of a lawsuit, <span class="plate-by">as trial nears</span></span>
+					<span class="is-current">Possible payouts of a lawsuit, as trial nears</span>
 				</figcaption>
 			</figure>
 			<div class="fine-fin">
@@ -39,7 +37,7 @@ const mail = `mailto:${person.email}`;
 				</section>
 			</div>
 			<h1 class="name"><span class="first">Legal</span> <span class="last">notice</span></h1>
-			<p class="intro-line plate-probe" aria-hidden="true"><span class="intro-fin">{intro.fin}</span> <span class="intro-tech">{intro.tech}</span></p>
+			<span class="plate-probe" aria-hidden="true">{person.first}</span>
 			<div class="fine-tech liquid">
 				<section>
 					<h2 class="fine-head">Hosting</h2>

@@ -1,18 +1,22 @@
-// Steps through the sentences in place: a scroll of the wheel or trackpad,
-// the arrows and the ticks, the arrow keys, and on a touch screen a swipe up,
-// down or sideways, or a line of the contents. One gesture moves one sentence: a trackpad's flick keeps
-// sending scroll events after the finger lifts, so the next step waits until
-// they stop. The page itself never scrolls: it is one screen, with the type
-// sized until the longest sentence fits it.
+// Steps through the opening and the pieces of work in place: a scroll of the
+// wheel or trackpad, the ticks, the arrow keys, and on a touch screen a swipe
+// up, down or sideways, or a line of the contents. One gesture moves one
+// step: a trackpad's flick keeps sending scroll events after the finger
+// lifts, so the next step waits until they stop. The page itself never
+// scrolls: it is one screen, with the type sized until the longest piece
+// fits it.
 //
 // A step moves everything together. The sentence leaving goes line by line
 // the way the step went and the next comes in after it, each line on the
 // paper with its line under the glass; the one block of glass stays and
 // takes the new sentence's size; and the field behind it hears of the step
-// (deck:step), of an arrow or tick hovered (deck:hint) and of every scroll
+// (deck:step), of a tick hovered (deck:hint) and of every scroll
 // (deck:nudge), and answers (scripts/heat.ts).
 //
-// On a phone the sentence that explains the page comes first, the paper ends
+// The sentence that explains the page comes first. On a computer it stands
+// alone under the name with no glass and no steps, only a mark on the seam
+// that leads on; the block of glass comes out of the seam with the first
+// piece of work. On a phone the paper ends
 // where each sentence's paper half ends, and on a low screen, a phone on its
 // side, the name shrinks before the type does. Its ticks only show the
 // place: the button beside them opens the contents (Menu.astro), which are
@@ -32,25 +36,19 @@ if (stage && steps && halves) {
 	const blocks = slides.map((slide) => slide.querySelector<HTMLElement>(".r"));
 	const slab = stage.querySelector<HTMLElement>(".slab");
 	const ticks = [...steps.querySelectorAll<HTMLButtonElement>(".tick")];
-	const count = steps.querySelector<HTMLElement>(".count b");
+	const cue = halves.querySelector<HTMLButtonElement>(".cue");
 	const links = halves.querySelector<HTMLElement>(".tech-links");
 	const menu = halves.querySelector<HTMLElement>(".menu");
 	const menuLinks = menu?.querySelector<HTMLElement>(".menu-tech");
 	const menuButton = steps.querySelector<HTMLButtonElement>(".menu-button");
 	const items = menu ? [...menu.querySelectorAll<HTMLButtonElement>(".menu-item")] : [];
 	const names = [...halves.querySelectorAll<HTMLElement>(".name .first, .name .last")];
-	const pad = (n: number) => String(n).padStart(2, "0");
 	const send = (name: string, detail: object) => document.dispatchEvent(new CustomEvent(name, { detail }));
-	// The first of the slides is the sentence that explains the page, shown
-	// only on a phone; a computer keeps it under the name and starts at the
-	// second.
+	// The first of the slides is the sentence that explains the page.
 	const phone = matchMedia("(max-width: 959.98px)");
-	const lowest = () => (phone.matches ? 0 : 1);
-	// The field has a shape for each piece of work, named in the markup; the
-	// opening borrows a distribution widening down the screen from under the
-	// name.
+	// The field has a shape for each of them, named in the markup.
 	const shape = (slide: number) => Number(slides[slide].dataset.shape);
-	let at = lowest();
+	let at = 0;
 	// The sentence leaving stays shown while it goes, then hides.
 	let leaving = 0;
 	// Whether the phone's contents are open.
@@ -63,12 +61,11 @@ if (stage && steps && halves) {
 			slide.setAttribute("aria-hidden", String(i !== at || open));
 		});
 		for (const group of [ticks, items]) group.forEach((el, i) => (i === at ? el.setAttribute("aria-current", "true") : el.removeAttribute("aria-current")));
-		if (count) count.textContent = pad(Math.max(at, 1));
 		halves.classList.toggle("is-work", at > 0);
 	};
 
 	const show = (asked: number) => {
-		const next = Math.max(lowest(), Math.min(slides.length - 1, asked));
+		const next = Math.max(0, Math.min(slides.length - 1, asked));
 		if (next === at) {
 			// Past either end there is nothing to show, but the field still feels it.
 			if (asked !== at) send("deck:nudge", { by: asked > at ? 60 : -60 });
@@ -77,7 +74,8 @@ if (stage && steps && halves) {
 		const by = next > at ? 1 : -1;
 		// The sentence waiting takes its side of the step before it moves.
 		stage.style.setProperty("--by", String(by));
-		// To or from the opening the name turns, and the lines wait for it.
+		// To or from the opening the phone's name turns and a computer's glass
+		// comes out of the seam, and the lines wait for them.
 		stage.style.setProperty("--late", at === 0 || next === 0 ? "0.4s" : "0s");
 		void stage.offsetWidth;
 		clearTimeout(leaving);
@@ -125,13 +123,16 @@ if (stage && steps && halves) {
 	// The block of glass lies where the current sentence's glass half is, and
 	// on a phone the paper ends, and the name sits, where that half begins.
 	const lay = () => {
-		const block = open ? menuLinks : blocks[at];
+		// A computer's opening has no glass: the block waits at the seam, with
+		// no width, where the first piece of work will want it.
+		const bare = !open && at === 0 && !phone.matches;
+		const block = open ? menuLinks : blocks[bare ? 1 : at];
 		if (!slab || !block) return;
 		// The contents lie over the whole page, a sentence in the stage.
 		const top = open ? (menu?.offsetTop ?? 0) + block.offsetTop - stage.offsetTop : block.offsetTop;
 		slab.style.setProperty("--slab-x", `${block.offsetLeft}px`);
 		slab.style.setProperty("--slab-y", `${top}px`);
-		slab.style.setProperty("--slab-w", `${block.offsetWidth}px`);
+		slab.style.setProperty("--slab-w", `${bare ? 0 : block.offsetWidth}px`);
 		slab.style.setProperty("--slab-h", `${block.offsetHeight}px`);
 		halves.style.setProperty("--seam", `${stage.offsetTop + top}px`);
 	};
@@ -206,11 +207,6 @@ if (stage && steps && halves) {
 	};
 	// The window changed, or the fonts arrived: size the type, then measure.
 	const fit = () => {
-		if (at < lowest()) {
-			at = lowest();
-			mark();
-			send("deck:step", { to: shape(at), by: 1 });
-		}
 		// How long each name is for its size, for the room it needs on its side.
 		for (const name of names) {
 			const em = name.offsetWidth / parseFloat(getComputedStyle(name).fontSize);
@@ -242,7 +238,7 @@ if (stage && steps && halves) {
 	mark();
 	fit();
 	// The field opens on the opening's shape.
-	if (at === 0) send("deck:step", { to: shape(0), by: 1 });
+	send("deck:step", { to: shape(0), by: 1 });
 	addEventListener("resize", fit);
 	phone.addEventListener("change", fit);
 	document.fonts.ready.then(fit);
@@ -254,8 +250,9 @@ if (stage && steps && halves) {
 	// The block takes its first size at once and moves to every later one.
 	requestAnimationFrame(() => requestAnimationFrame(() => halves.classList.add("is-set")));
 
-	// An arrow or a tick under the pointer or in focus says where it leads.
-	const hint = (to: number) => send("deck:hint", { to: to >= lowest() && to < slides.length && to !== at ? shape(to) : -1 });
+	// A tick, or the opening's mark, under the pointer or in focus says where
+	// it leads.
+	const hint = (to: number) => send("deck:hint", { to: to >= 0 && to < slides.length && to !== at ? shape(to) : -1 });
 	const leads = (button: Element | null, to: () => number) => {
 		if (!button) return;
 		button.addEventListener("click", () => show(to()));
@@ -264,8 +261,7 @@ if (stage && steps && halves) {
 		button.addEventListener("pointerleave", () => hint(-1));
 		button.addEventListener("blur", () => hint(-1));
 	};
-	leads(steps.querySelector(".prev"), () => at - 1);
-	leads(steps.querySelector(".next"), () => at + 1);
+	leads(cue, () => 1);
 	ticks.forEach((tick, i) => leads(tick, () => i));
 
 	addEventListener("keydown", (event) => {
@@ -281,7 +277,7 @@ if (stage && steps && halves) {
 			show(at + by[event.key]);
 		} else if (event.key === "Home" || event.key === "End") {
 			event.preventDefault();
-			show(event.key === "Home" ? lowest() : slides.length - 1);
+			show(event.key === "Home" ? 0 : slides.length - 1);
 		}
 	});
 

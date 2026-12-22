@@ -1,6 +1,6 @@
 // With a mouse, side by side, each half has a cursor of its own, and the
 // system's is hidden. On the paper it is a reticle of four ink ticks, exact
-// and instant: its ticks open over an arrow or a tick, and over text it
+// and instant: its ticks open over a tick or a button, and over text it
 // closes into a text cursor with serifs. On the glass it is a drop of liquid
 // glass that trails the pointer, stretches the way it moves, swells over a
 // link, leaning a little toward its middle, and thins to a caret over text,
@@ -27,7 +27,7 @@ const NONE: Reading = { kind: "none", target: null };
 const same = (a: Reading, b: Reading) => a.kind === b.kind && a.target === b.target;
 
 // Reading text only: over the name's large letters the cursors stay open.
-export const TEXT = ".l, .say, .what, .intro-fin, .intro-tech, .side-top span, .count, .missing-text, .fine-head, .fine p";
+export const TEXT = ".l, .say, .missing-text, .fine-head, .fine p";
 // A reading has to hold this long, in milliseconds, before the cursors take
 // it, so that a gap crossed in passing changes nothing.
 const HOLD = 50;

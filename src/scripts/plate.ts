@@ -1,96 +1,100 @@
-// The paper's print of the chart (scripts/heat.ts draws it): loose in the
-// empty corner of the paper half, from under the label at its top down to
-// the sentences' own labels and from the page's edge to the name, its middle
-// level with the middle of the name, and down to a little under the sentence
-// under the name, or above the first sentence's label where that comes
-// sooner. What the shape shown is called is a small note under it, on the
-// baseline of the sentence under the name, shown while the pointer is on the
-// print.
-// The legal notice has one too, measured against a hidden copy of the home
-// page's sentence, so that it stands exactly where the home page's does, down
-// to its first heading. Only where the corner has room.
-// On a phone the home page's opening has it instead, across the paper between
-// the top row and the sentence, with no note; it goes while a sentence or the
+// The paper's print of the chart (scripts/heat.ts draws it, and is told here
+// where on its canvas). Side by side the canvas is the whole paper half. On
+// the opening the print is one chart with the field's, cut at the seam: the
+// same size, at the same height, its middle on the seam, so the half of the
+// chart that falls on the paper is in ink. For a piece of work it draws back,
+// loose, into the empty corner of the paper, from the page's edge to the
+// name, its middle level with the middle of the name, and down to a little
+// under the name or above the text where that comes sooner. What the shape
+// shown is called is a small note at its foot, shown while the pointer is on
+// the print. The legal notice has the print in its corner too, measured
+// against a hidden copy of the home page's first name, so that it stands
+// exactly where the home page's does. Only where the corner has room.
+// On a phone the home page's opening has it, across the paper between the top
+// row and the sentence, with no note; it goes while a piece of work or the
 // contents show.
+
+import { print } from "./heat";
 
 const plate = document.querySelector<HTMLElement>(".plate");
 const halves = plate?.closest<HTMLElement>(".halves");
-const label = halves?.querySelector<HTMLElement>(".fin-top");
 const first = halves?.querySelector<HTMLElement>(".name .first");
-const intro = halves?.querySelector<HTMLElement>(".intro-fin");
-const what = halves?.querySelector<HTMLElement>(".slide:not(.slide-intro) .what");
-const note = plate?.querySelector<HTMLElement>(".plate-names");
+// What the print keeps clear of across the page, and what it stops above.
+const mark = halves?.querySelector<HTMLElement>(".plate-probe") ?? first;
+const text = halves?.querySelector<HTMLElement>(".slide:not(.slide-intro) .l, .fine-fin");
+const field = halves?.querySelector<HTMLElement>(".ground-glass .field");
 const steps = halves?.querySelector<HTMLElement>(".steps");
 const opening = halves?.querySelector<HTMLElement>(".slide-intro .l");
 
-if (plate && halves && label && first && intro && note) {
+if (plate && halves && first && mark) {
+	const root = document.documentElement;
 	const wide = matchMedia("(min-width: 960px)");
-	// Clear space kept to the name, and the smallest it is shown, side by side
-	// and on a phone.
+	// Where the text starts from the page's edge, the clear space kept to the
+	// name, and the smallest the print is shown, side by side and on a phone.
+	const MARGIN = 56;
 	const GAP = 26;
 	const LEAST = [200, 150];
 	const LEAST_PHONE = 96;
+	// How far in from its left, top, right and foot the print fades into the
+	// paper, as shares of its box: early at its foot, where its name comes up.
+	const FADE: [number, number, number, number] = [0.16, 0.12, 0.14, 0.36];
 	// The box of an element's text, not of the column it is set in.
 	const inked = (el: Element) => {
 		const range = document.createRange();
 		range.selectNodeContents(el);
 		return range.getBoundingClientRect();
 	};
-	// Where an element's text sits: an empty inline block stands on the baseline.
-	const baseline = (el: Element) => {
-		const probe = document.createElement("span");
-		probe.style.display = "inline-block";
-		el.append(probe);
-		const y = probe.getBoundingClientRect().bottom;
-		probe.remove();
-		return y;
-	};
-	let noteY = 0;
+	// The corner's box on the page, for the pointer.
+	let corner = { left: 0, top: 0, right: 0, bottom: 0 };
 	const set = (name: string, value: string) => plate.style.setProperty(name, value);
 	const placePhone = () => {
+		corner = { left: 0, top: 0, right: 0, bottom: 0 };
 		if (!steps || !opening || steps.hidden) return plate.classList.remove("is-placed");
 		const frame = halves.getBoundingClientRect();
 		const top = steps.getBoundingClientRect().bottom - frame.top;
 		const height = opening.getBoundingClientRect().top - frame.top - top - 4;
-		set("--plate-x", "0px");
 		set("--plate-y", `${Math.round(top)}px`);
-		set("--plate-w", `${Math.round(frame.width)}px`);
 		set("--plate-h", `${Math.round(height)}px`);
-		set("--plate-at", "0.6");
+		print({ box: [0, 0, 1, 1], at: 0.6, zoom: 1.2, fade: FADE });
 		plate.classList.toggle("is-placed", height >= LEAST_PHONE);
 	};
 	const place = () => {
 		if (!wide.matches) return placePhone();
 		const frame = halves.getBoundingClientRect();
-		const margin = parseFloat(getComputedStyle(label).paddingLeft);
+		const canvas = plate.getBoundingClientRect();
+		if (!canvas.width || !canvas.height) return;
+		// The opening: one chart with the field's, which says where it stands.
+		if (field && root.classList.contains("deck") && !halves.classList.contains("is-work")) {
+			const style = getComputedStyle(field);
+			corner = { left: 0, top: 0, right: 0, bottom: 0 };
+			print({ box: [0, 0, 1, 1], at: parseFloat(style.getPropertyValue("--heat-y")), side: 1, zoom: parseFloat(style.getPropertyValue("--heat-zoom")), fade: [0, 0, 0, 0] });
+			plate.classList.add("is-placed");
+			return;
+		}
 		const name = inked(first);
-		const left = margin * 0.4;
-		const top = label.getBoundingClientRect().bottom - frame.top + 6;
-		const bottom = Math.min(baseline(intro) + 32, what ? what.getBoundingClientRect().top - 14 : Infinity);
-		const height = bottom - frame.top - top;
-		const width = Math.min(name.left, inked(intro).left) - frame.left - left - GAP;
+		const left = MARGIN * 0.4;
+		const top = 14;
+		const bottom = Math.min(name.bottom + name.height * 0.6, text ? text.getBoundingClientRect().top - 14 : Infinity) - frame.top;
+		const height = bottom - top;
+		const width = inked(mark).left - frame.left - left - GAP;
 		// The middle of the name's small letters, about 0.56 of the way down its
 		// line; the chart's own middle stands a little above its foot.
 		const middle = name.top + name.height * 0.56 - frame.top;
-		plate.style.setProperty("--plate-x", `${Math.round(left)}px`);
-		plate.style.setProperty("--plate-y", `${Math.round(top)}px`);
-		plate.style.setProperty("--plate-w", `${Math.round(width)}px`);
-		plate.style.setProperty("--plate-h", `${Math.round(height)}px`);
-		plate.style.setProperty("--plate-at", ((middle - top) / height - 0.03).toFixed(4));
-		plate.style.setProperty("--plate-note-x", `${Math.round(margin - left)}px`);
-		const current = note.querySelector(".is-current") ?? note;
-		noteY = Math.round(noteY + baseline(intro) - baseline(current));
-		plate.style.setProperty("--plate-note-y", `${noteY}px`);
-		plate.classList.toggle("is-placed", width >= LEAST[0] && height >= LEAST[1]);
+		corner = { left: frame.left + left, top: frame.top + top, right: frame.left + left + width, bottom: frame.top + bottom };
+		set("--plate-note-x", `${MARGIN}px`);
+		set("--plate-note-y", `${Math.round(bottom - 40)}px`);
+		const roomy = width >= LEAST[0] && height >= LEAST[1];
+		if (roomy) print({ box: [left / canvas.width, top / canvas.height, width / canvas.width, height / canvas.height], at: (middle - top) / height - 0.03, zoom: 1.34, fade: FADE });
+		plate.classList.toggle("is-placed", roomy);
 	};
-	// The name and the sentence under it change size with the window.
+	// The name changes size with the window, and the text moves with it.
 	const sized = new ResizeObserver(place);
-	for (const el of [halves, first, intro, what, steps, opening]) if (el) sized.observe(el);
+	for (const el of [halves, first, text, steps, opening]) if (el) sized.observe(el);
 	document.fonts.ready.then(place);
 	wide.addEventListener("change", place);
 	place();
 
-	// On a phone it fades out for a sentence or the contents, and is then
+	// On a phone it fades out for a piece of work or the contents, and is then
 	// taken off the page, so that it is not drawn unseen.
 	let off = 0;
 	const come = () => {
@@ -104,18 +108,21 @@ if (plate && halves && label && first && intro && note) {
 		}
 		plate.classList.toggle("is-away", away);
 	};
-	new MutationObserver(come).observe(halves, { attributes: true, attributeFilter: ["class"] });
+	// The page's classes say whether the opening or a piece of work shows.
+	new MutationObserver(() => {
+		come();
+		place();
+	}).observe(halves, { attributes: true, attributeFilter: ["class"] });
+	new MutationObserver(place).observe(root, { attributes: true, attributeFilter: ["class"] });
 	wide.addEventListener("change", come);
 	come();
 
-	// What the shape is called shows while a mouse's pointer is on the print,
-	// whatever else of the page lies over that corner.
-	const on = (event: PointerEvent) => {
-		const box = plate.getBoundingClientRect();
-		return event.pointerType === "mouse" && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-	};
+	// What the shape is called shows while a mouse's pointer is on the print in
+	// its corner, whatever else of the page lies over that corner.
+	const on = (event: PointerEvent) =>
+		event.pointerType === "mouse" && event.clientX >= corner.left && event.clientX <= corner.right && event.clientY >= corner.top && event.clientY <= corner.bottom;
 	addEventListener("pointermove", (event) => plate.classList.toggle("is-read", on(event)), { passive: true });
-	document.documentElement.addEventListener("pointerleave", () => plate.classList.remove("is-read"));
+	root.addEventListener("pointerleave", () => plate.classList.remove("is-read"));
 
 	const names = [...plate.querySelectorAll<HTMLElement>("[data-shape]")];
 	document.addEventListener("deck:step", (event) => {

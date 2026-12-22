@@ -1,5 +1,5 @@
 // Screenshots the built site in Chromium, WebKit and Firefox at computer,
-// tablet and phone sizes, at every sentence where the page is one screen and
+// tablet and phone sizes, at the opening and every piece of work where the page is one screen and
 // in screens down the page where it scrolls, and reports sideways overflow,
 // anything of the sentence shown that falls outside the screen, a chart that
 // did not start, console errors, policy violations and fonts that failed.
@@ -82,7 +82,7 @@ for (const engine of engines) {
 		// a phone that fits, down.
 		const view = options.viewport.height;
 		const still = await page.evaluate(() => document.documentElement.classList.contains("is-fit") || document.documentElement.scrollHeight <= innerHeight + 1);
-		const sentences = await page.evaluate(() => [...document.querySelectorAll(".tick")].filter((tick) => tick.getClientRects().length).length);
+		const sentences = await page.evaluate(() => document.querySelectorAll(".slide").length);
 		for (let n = 1; still && n < sentences; n++) {
 			await page.keyboard.press("ArrowDown");
 			await page.waitForTimeout(1500);

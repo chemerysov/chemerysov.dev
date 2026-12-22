@@ -13,7 +13,7 @@
 // pointer turns it a little more and lifts the surface under it, the lift
 // gliding after it. A step to another sentence (scripts/deck.ts sends
 // deck:step) sends a wave through the chart, each curve taking the new shape
-// as the wave reaches it, while the chart swings on; hovering an arrow or a
+// as the wave reaches it, while the chart swings on; hovering a
 // tick leans the shape toward the one it leads to (deck:hint), and a scroll
 // too short to step still pushes it (deck:nudge).
 //
@@ -28,7 +28,9 @@
 // blurred, all on the GPU. The field's styles place it: --heat-y is where
 // its middle stands, as a share of the field's height, measured from the top
 // of --heat-anchor where one is named (other than none) and from the field's
-// own top otherwise; --heat-zoom draws it smaller.
+// own top otherwise; --heat-x is where it stands across the field, half way
+// unless said; --heat-zoom draws it smaller. When a step changes them the
+// chart glides to its new place.
 //
 // On the paper the same chart is printed a second time (a field with the
 // class plate-field): the same surface at the same moment from the same
@@ -36,7 +38,11 @@
 // lines across them where the chart stands high, and the surface hides what
 // lies behind it, as paper would. No glow. The fields share everything but their canvases:
 // one shape, one camera, one turn, and one lift under the pointer, which
-// shows on both whichever it points at.
+// shows on both whichever it points at. scripts/plate.ts says where on its
+// canvas the print stands (print(), below) and it glides there too: on a
+// computer's opening the two are one chart cut at the seam, the half on the
+// paper in ink, and for a piece of work the print draws back into the
+// paper's corner.
 
 import { carry, kept } from "./carry";
 import { TEXT } from "./cursor";
@@ -55,7 +61,7 @@ const VIEW = 5.5;
 const FOV = Math.PI / 6;
 // Seconds the wave takes to cross the chart.
 const SWEEP = 0.85;
-// How far a hovered arrow or tick leans the shape toward its own.
+// How far a hovered tick leans the shape toward its own.
 const LEAN = 0.12;
 // On the paper: every which curve is drawn, and how many lines cross them
 // in half the chart's width.
@@ -86,6 +92,8 @@ const KICK = 0.09;
 const SWING = 0.14;
 const DRAG = 0.004;
 const THROW = 0.9;
+// How stiff the spring is that carries a chart to a new place on the page.
+const GLIDE = 22;
 
 const sliceVertex = `#version 300 es
 in vec2 aP;
@@ -350,6 +358,10 @@ in float vEdge;
 in float vFaint;
 in vec2 vPitch;
 uniform float uPx;
+// The part of the canvas the print shows in, its left, foot, right and top,
+// and how far in from each of those it fades into the paper, all in pixels.
+uniform vec4 uWin;
+uniform vec4 uFade;
 out vec4 colour;
 void main() {
 	vec3 paper = vec3(0.9529, 0.9294, 0.8824), ink = vec3(0.1647, 0.1294, 0.1059);
@@ -368,7 +380,9 @@ void main() {
 	float hatch = (1.0 - smoothstep(0.2, 0.75, off)) * smoothstep(0.04, 0.32, h) * (1.0 - 0.8 * smoothstep(0.22, 0.5, wide));
 	float mark = max(line * 0.92, hatch * 0.4) * vFaint * vEdge;
 	// The surface hides what lies behind it.
-	colour = vec4(mix(paper, ink, mark) * vEnd, vEnd);
+	vec2 q = gl_FragCoord.xy;
+	float shown = smoothstep(uWin.x, uWin.x + uFade.x, q.x) * (1.0 - smoothstep(uWin.z - uFade.z, uWin.z, q.x)) * smoothstep(uWin.y, uWin.y + uFade.y, q.y) * (1.0 - smoothstep(uWin.w - uFade.w, uWin.w, q.y));
+	colour = vec4(mix(paper, ink, mark) * vEnd, vEnd) * shown;
 }`;
 
 // One triangle over the whole target, for the blur.
@@ -432,8 +446,9 @@ const lookAt = (eye: Vec3, target: Vec3) => {
 
 // The matrix of a perspective that takes in `spread` of height for each unit
 // of distance either side of its middle, which stands at the share `at` of
-// the height from the top, rather than at half of it.
-const perspective = (aspect: number, at: number, spread: number, near = 0.1, far = 100) => {
+// the height from the top and the share `side` of the width from the left,
+// rather than at half of each.
+const perspective = (aspect: number, at: number, side: number, spread: number, near = 0.1, far = 100) => {
 	const height = 2 * near * spread;
 	const width = aspect * height;
 	const top = height / 2 + (at - 0.5) * height;
@@ -441,7 +456,7 @@ const perspective = (aspect: number, at: number, spread: number, near = 0.1, far
 	return new Float32Array([
 		(2 * near) / width, 0, 0, 0,
 		0, (2 * near) / height, 0, 0,
-		0, (top + bottom) / height, -(far + near) / (far - near), -1,
+		1 - 2 * side, (top + bottom) / height, -(far + near) / (far - near), -1,
 		0, 0, (-2 * far * near) / (far - near), 0,
 	]);
 };
@@ -456,12 +471,12 @@ const now = () => (performance.now() - start) / 1000;
 const page = {
 	// The shape shown, the way the last step went and when it was taken. A
 	// page without sentences names its own shape (data-chart); the others
-	// start on the first sentence's.
-	slide: Number(document.querySelector<HTMLElement>("[data-chart]")?.dataset.chart ?? document.querySelector<HTMLElement>(".slide:not(.slide-intro)")?.dataset.shape ?? 0),
+	// start on the opening's.
+	slide: Number(document.querySelector<HTMLElement>("[data-chart]")?.dataset.chart ?? document.querySelector<HTMLElement>(".slide")?.dataset.shape ?? 0),
 	by: 1,
 	stepped: -Infinity,
 	steps: 0,
-	// The sentence a hovered arrow or tick leads to, or -1.
+	// The sentence a hovered tick leads to, or -1.
 	hint: -1,
 	// The pointer: where it is, how far it has travelled in all, whether it is
 	// there at all.
@@ -507,6 +522,19 @@ document.addEventListener("deck:nudge", (event) => {
 	page.pushes++;
 	page.moved = now();
 });
+
+// Where the print stands on its canvas, as scripts/plate.ts says: the box it
+// is laid out in (left, top, width and height, as shares of the canvas), the
+// share of that box's height its middle stands at, the share of the canvas's
+// width it stands at where that is not the middle of the box, how much
+// smaller it is drawn, and how far in from the box's left, top, right and
+// foot it fades into the paper, as shares of the box.
+export type Print = { box: [number, number, number, number]; at: number; side?: number; zoom: number; fade: [number, number, number, number] };
+let printed: Print | undefined;
+export const print = (to: Print) => {
+	printed = to;
+	page.moved = now();
+};
 
 const program = (gl: WebGL2RenderingContext, vertex: string, fragment: string) => {
 	const made = gl.createProgram();
@@ -567,7 +595,7 @@ const speeds = new Float32Array(SLICES * SHAPES);
 let steps = page.steps;
 let sweep = 0;
 let flare = 0;
-// How far the whole chart leans toward each shape, for a hovered arrow or
+// How far the whole chart leans toward each shape, for a hovered
 // tick, and every curve's weights with the lean taken in, a row for each
 // shape, as the shaders read them.
 const lean = new Float32Array(SHAPES);
@@ -644,7 +672,7 @@ const advance = (seconds: number, dt: number) => {
 		}
 	}
 	// What the pointer does starts and stops slowly, on springs with no
-	// bounce in them: the lean of a hovered arrow or tick, and the camera
+	// bounce in them: the lean of a hovered tick, and the camera
 	// turning and rising a little with the pointer.
 	for (let i = 0; i < SHAPES; i++) [lean[i], leaning[i]] = spring(lean[i], leaning[i], page.hint === i && i !== page.slide ? LEAN : 0, 16, 1, dt);
 	const mouse = page.there && !page.touch;
@@ -670,13 +698,15 @@ const follow = (dt: number) => {
 type Field = {
 	shown: boolean;
 	inked: boolean;
-	// Finds where the field is on the screen.
-	place: () => void;
+	// Finds where the field is on the screen and moves the chart toward its
+	// place in it, over dt seconds, or at once where none are given.
+	place: (dt?: number) => void;
 	holds: (x: number, y: number) => boolean;
 	// Its box, its width over its height, the height in the chart's measure
 	// that half of it shows at the chart's middle, and where that middle
-	// stands in it, from -1 at the foot to 1 at the top.
-	plane: () => { box: DOMRect; aspect: number; half: number; mid: number };
+	// stands in it, from -1 at the foot to 1 at the top and from -1 at the
+	// left to 1 at the right.
+	plane: () => { box: DOMRect; aspect: number; half: number; mid: number; across: number };
 	draw: (seconds: number) => void;
 };
 const fields: Field[] = [];
@@ -688,8 +718,8 @@ const aim = (dt: number) => {
 	const recent = page.there && now() - page.moved < (page.touch ? 1.2 : 6);
 	const under = recent ? fields.find((field) => field.shown && field.holds(page.x, page.y)) : undefined;
 	if (under) {
-		const { box, aspect, half, mid } = under.plane();
-		const x = (((page.x - box.left) / box.width) * 2 - 1) * half * aspect;
+		const { box, aspect, half, mid, across } = under.plane();
+		const x = (((page.x - box.left) / box.width) * 2 - 1 - across) * half * aspect;
 		const y = (1 - ((page.y - box.top) / box.height) * 2 - mid) * half;
 		touch.near = 0.19 * half;
 		if (touch.lift < 0.004) {
@@ -728,7 +758,7 @@ const loop = (time: number) => {
 	const dt = Math.min((time - last) / 1000, 0.05);
 	last = time;
 	const seconds = now();
-	for (const field of fields) if (field.shown) field.place();
+	for (const field of fields) if (field.shown) field.place(dt);
 	// Springs in two halves, to stay steady at 30 frames a second.
 	advance(seconds, dt / 2);
 	advance(seconds, dt / 2);
@@ -814,7 +844,7 @@ const heat = (field: HTMLElement) => {
 	const build = () => {
 		slices = program(gl, sliceVertex, inked ? inkFragment : sliceFragment);
 		blur = program(gl, fullVertex, blurFragment);
-		for (const name of ["uProj", "uView", "uRow", "uFlip", "uToward", "uShapes", "uT", "uTouch", "uNear", "uAspect", "uWave", "uEnd", "uSize", "uFlare", "uPx"]) where[name] = gl.getUniformLocation(slices, name);
+		for (const name of ["uProj", "uView", "uRow", "uFlip", "uToward", "uShapes", "uT", "uTouch", "uNear", "uAspect", "uWave", "uEnd", "uSize", "uFlare", "uPx", "uWin", "uFade"]) where[name] = gl.getUniformLocation(slices, name);
 		for (const name of ["uTex", "uStep", "uGlow"]) where[name] = gl.getUniformLocation(blur, name);
 		// One band of the surface: a strip of points along it, each on the curve
 		// behind it and the curve in front.
@@ -840,31 +870,63 @@ const heat = (field: HTMLElement) => {
 		small = spare = null;
 	};
 
-	// Where the chart stands: read from the field's styles when it is sized,
-	// and measured against the element they name on every frame, since the
-	// page around it can move without the field changing size.
-	let at = 0.57;
+	// Where the chart stands: read from the field's styles when it is sized
+	// and at every step, or for the print taken from plate.ts, and measured
+	// against the element the styles name on every frame, since the page
+	// around it can move without the field changing size. What is asked is
+	// the goal: the chart's middle as shares of the field's height and width,
+	// and the height in the chart's measure that half the field shows, before
+	// the camera's own distance. The chart is drawn at `set`, which moves to
+	// the goal on springs with no bounce, and the print's window with it.
+	const goal = { at: 0.57, side: 0.5, scale: 1, win: [0, 0, 1, 1, 0, 0, 0, 0] };
+	const set = { at: 0.57, side: 0.5, scale: 1, win: [0, 0, 1, 1, 0, 0, 0, 0] };
+	const going = { at: 0, side: 0, scale: 0, win: [0, 0, 0, 0, 0, 0, 0, 0] };
+	let placed = false;
 	let y = 0.57;
 	let zoom = 1;
 	let anchor: Element | null = null;
 	let box = field.getBoundingClientRect();
 	const read = () => {
 		const style = getComputedStyle(field);
+		const side = parseFloat(style.getPropertyValue("--heat-x"));
 		y = parseFloat(style.getPropertyValue("--heat-y")) || 0.57;
 		zoom = parseFloat(style.getPropertyValue("--heat-zoom")) || 1;
+		goal.side = Number.isNaN(side) ? 0.5 : side;
 		const selector = style.getPropertyValue("--heat-anchor").trim().replace(/^["']|["']$/g, "");
 		anchor = selector && selector !== "none" ? (field.closest(".halves") ?? document).querySelector(selector) : null;
 	};
-	const place = () => {
+	// Far enough to see the chart across a box of this shape.
+	const scale = (aspect: number, zoom: number) => (VIEW / (2 * Math.max(aspect, 0.55))) * zoom;
+	const place = (dt?: number) => {
 		box = field.getBoundingClientRect();
-		const top = anchor?.getBoundingClientRect().top;
-		at = top !== undefined && box.height > 0 ? (top - box.top) / box.height + y : y;
-	};
-	// Far enough to see the chart across the field.
-	const plane = () => {
 		const aspect = canvas.width / Math.max(canvas.height, 1);
-		return { box, aspect, half: (VIEW / (2 * Math.max(aspect, 0.55))) * camera.reach * zoom, mid: 1 - 2 * at };
+		if (inked && printed) {
+			const [left, top, wide, tall] = printed.box;
+			goal.at = top + printed.at * tall;
+			goal.side = printed.side ?? left + wide / 2;
+			goal.scale = scale((aspect * wide) / Math.max(tall, 1e-4), printed.zoom) / Math.max(tall, 1e-4);
+			const [fadeLeft, fadeTop, fadeRight, fadeFoot] = printed.fade;
+			goal.win = [left, top, left + wide, top + tall, fadeLeft * wide, fadeTop * tall, fadeRight * wide, fadeFoot * tall];
+		} else {
+			const top = anchor?.getBoundingClientRect().top;
+			goal.at = top !== undefined && box.height > 0 ? (top - box.top) / box.height + y : y;
+			goal.scale = scale(aspect, zoom);
+		}
+		const step = placed && dt !== undefined && !still.matches ? Math.min(dt, 0.05) : 0;
+		placed = true;
+		for (const key of ["at", "side", "scale"] as const) {
+			if (step) [set[key], going[key]] = spring(set[key], going[key], goal[key], GLIDE, 1, step);
+			else [set[key], going[key]] = [goal[key], 0];
+		}
+		// The window's edges soften at once as it leaves the seam, and stay
+		// soft until it is back there, so its cut edge is never seen moving.
+		for (let i = 0; i < 8; i++) {
+			const stiff = i < 4 ? GLIDE : goal.win[i] > set.win[i] ? GLIDE * 8 : GLIDE / 3;
+			if (step) [set.win[i], going.win[i]] = spring(set.win[i], going.win[i], goal.win[i], stiff, 1, step);
+			else [set.win[i], going.win[i]] = [goal.win[i], 0];
+		}
 	};
+	const plane = () => ({ box, aspect: canvas.width / Math.max(canvas.height, 1), half: set.scale * camera.reach, mid: 1 - 2 * set.at, across: 2 * set.side - 1 });
 
 	// Draws the surface band by band, the farthest first, since it is not
 	// opaque and nothing sorts it for us: bands from both ends of the chart
@@ -872,7 +934,7 @@ const heat = (field: HTMLElement) => {
 	// camera, so nothing is ever drawn before what lies behind it, from
 	// whichever side it is seen.
 	const drawChart = (seconds: number, proj: Float32Array, view: Float32Array, eye: Vec3, turn: number, width: number, height: number) => {
-		const { aspect, half, mid } = plane();
+		const { aspect, half, mid, across } = plane();
 		gl.useProgram(slices);
 		gl.bindVertexArray(strip);
 		gl.activeTexture(gl.TEXTURE1);
@@ -883,7 +945,7 @@ const heat = (field: HTMLElement) => {
 		gl.uniformMatrix4fv(where.uView, false, view);
 		gl.uniform2f(where.uToward, Math.sin(turn), Math.cos(turn));
 		gl.uniform1f(where.uT, seconds);
-		gl.uniform3f(where.uTouch, touch.x / (half * aspect), mid + touch.y / half, touch.lift);
+		gl.uniform3f(where.uTouch, across + touch.x / (half * aspect), mid + touch.y / half, touch.lift);
 		gl.uniform1f(where.uNear, (touch.near || 0.19 * half) / half);
 		gl.uniform1f(where.uAspect, aspect);
 		gl.uniform2f(where.uWave, page.by > 0 ? 1 - sweep : sweep, Math.sin(Math.PI * sweep));
@@ -891,6 +953,11 @@ const heat = (field: HTMLElement) => {
 		gl.uniform2f(where.uSize, width, height);
 		gl.uniform1f(where.uFlare, flare);
 		gl.uniform1f(where.uPx, canvas.width / Math.max(field.clientWidth, 1));
+		// The print's window, measured from the canvas's foot as the shader
+		// counts, each fade at least half a pixel deep.
+		const [left, top, right, foot, fadeLeft, fadeTop, fadeRight, fadeFoot] = set.win;
+		gl.uniform4f(where.uWin, left * canvas.width, (1 - foot) * canvas.height, right * canvas.width, (1 - top) * canvas.height);
+		gl.uniform4f(where.uFade, Math.max(fadeLeft * canvas.width, 0.5), Math.max(fadeFoot * canvas.height, 0.5), Math.max(fadeRight * canvas.width, 0.5), Math.max(fadeTop * canvas.height, 0.5));
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 		// The band and the piece the camera stands over, or the end nearest it.
@@ -927,7 +994,7 @@ const heat = (field: HTMLElement) => {
 		// the same turn read as another.
 		const ground = inked ? fields.find((other) => !other.inked && other.shown) : undefined;
 		const distance = (ground ? ground.plane().half : half) / Math.tan(FOV / 2);
-		const lens = perspective(aspect, at, half / distance);
+		const lens = perspective(aspect, set.at, set.side, half / distance);
 		// A page that scrolls turns the chart a little with the scroll.
 		const turn = spin.angle + touch.turn + Math.sin((scrollY / Math.max(innerHeight, 1)) * 1.6) * 0.22;
 		const rise = clamp(camera.rise + touch.rise, 0.2, 0.75);
@@ -972,7 +1039,11 @@ const heat = (field: HTMLElement) => {
 		shown: false,
 		inked,
 		place,
-		holds: (x, y) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom,
+		// The print is only where its window is.
+		holds: (x, y) => {
+			const [left, top, right, foot] = inked ? set.win : [0, 0, 1, 1];
+			return x >= box.left + left * box.width && x <= box.left + right * box.width && y >= box.top + top * box.height && y <= box.top + foot * box.height;
+		},
 		plane,
 		draw,
 	};
@@ -1027,6 +1098,12 @@ const heat = (field: HTMLElement) => {
 	document.fonts.ready.then(() => {
 		read();
 		run();
+	});
+	// A step may move the chart: scripts/deck.ts has changed the page's
+	// classes by the time it tells of one.
+	document.addEventListener("deck:step", () => {
+		read();
+		if (still.matches) once();
 	});
 	field.classList.add("is-heat");
 };

@@ -3,7 +3,7 @@ import Base from "../layouts/Base.astro";
 import Field from "../components/Field.astro";
 import Deck from "../components/Deck.astro";
 import Menu from "../components/Menu.astro";
-import { person, intro, lines } from "../data/cv";
+import { person, lines } from "../data/cv";
 
 const description = `${person.name}: a Wharton graduate in economics and finance who also designs, builds and hosts websites.`;
 const mail = `mailto:${person.email}`;
@@ -13,23 +13,23 @@ const mail = `mailto:${person.email}`;
 	<main class="page">
 		<div class="halves">
 			<div class="ground-glass"><Field pane={false} /></div>
-			<p class="side-top fin-top"><span>Finance</span><span>{person.town}, UK</span></p>
-			<p class="side-top tech-top"><span>chemerysov.dev</span><span>Technology</span></p>
 			<figure class="plate" aria-hidden="true">
 				<div class="field plate-field"><canvas class="heat"></canvas></div>
 				<figcaption class="plate-names">
-					{lines.map((line, i) => (
-						<span class={i === 0 ? "is-current" : undefined} data-shape={line.shape}>
-							{line.figure[0]}, <span class="plate-by">{line.figure[1]}</span>
+					{lines.map((line) => (
+						<span data-shape={line.shape}>
+							{line.figure.join(", ")}
 						</span>
 					))}
 				</figcaption>
 			</figure>
 			<h1 class="name"><span class="first">{person.first}</span> <span class="last">Chemerysov</span></h1>
-			<p class="intro-line"><span class="intro-fin">{intro.fin}</span> <span class="intro-tech">{intro.tech}</span></p>
 			<Deck />
 			<Menu />
 			<a class="legal-link" href="/legal/">Legal</a>
+			<button class="cue" type="button" aria-label="Go on to the work">
+				<svg viewBox="0 0 20 12" aria-hidden="true"><path d="m2 2 8 8 8-8" /></svg>
+			</button>
 			<nav class="pills tech-links" aria-label="Curriculum vitae, profiles and contact">
 				<a class="pill pill-dark liquid" href={person.cv}>CV</a>
 				<a class="pill liquid" href={person.linkedin} target="_blank" rel="noopener">LinkedIn</a>
