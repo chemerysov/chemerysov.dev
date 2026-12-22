@@ -21,8 +21,8 @@ export interface Line {
 	// When and what, read out with the piece of work; not shown.
 	years: string;
 	what: string;
-	// Its name among the steps, as short as it can be, and under it, in two
-	// short lines, the kind of work it was.
+	// Its name among the steps, as short as it can be, and the kind of work
+	// it was, which shows under the name of the step shown or pointed at.
 	short: string;
 	kind: [string, string?];
 	// The shape the chart takes for it, by its place in scripts/heat.ts, and
@@ -36,10 +36,11 @@ export interface Line {
 }
 
 // The one sentence that explains the page, split across the seam.
-export const intro: Pick<Line, "fin" | "tech" | "shape"> = {
+export const intro: Pick<Line, "fin" | "tech" | "shape" | "figure"> = {
 	fin: "Most of my work has a finance half",
 	tech: "and a technology half.",
 	shape: 2,
+	figure: ["Risk of two holdings kept together", "by how alike they move"],
 };
 
 // Each half names what the work took and, where there is one, why it

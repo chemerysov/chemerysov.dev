@@ -7,11 +7,13 @@
 // scripts they follow one another down the page, each in glass of its own.
 // The sentence that explains the page comes first, as one of them: on a phone
 // with the name across its seam, on a computer alone under the name, over the
-// chart. The steps name each piece of work on a computer, where the opening
-// has none; on a phone they are small ticks that only show the place, beside
-// the button that opens the contents (Menu.astro), and the names stay for
-// screen readers.
+// chart. On a computer each step is its piece of work's chart drawn small
+// over its name, with the kind of work it was under the one shown or pointed
+// at, and the opening has none; on a phone they are small ticks that only
+// show the place, beside the button that opens the contents (Menu.astro),
+// and the names stay for screen readers.
 import { lines, intro } from "../data/cv";
+import { small, WIDE, TALL } from "../data/shapes";
 
 ---
 
@@ -57,12 +59,13 @@ import { lines, intro } from "../data/cv";
 			lines.map((line) => (
 				<li>
 					<button class="tick" type="button">
-						<span class="tick-name">{line.short}</span>
-						<span class="tick-kind">
-							{line.kind.map((part) => (
-								<span>{part}</span>
+						<svg class="tick-chart" viewBox={`0 0 ${WIDE} ${TALL}`} preserveAspectRatio="none" aria-hidden="true">
+							{small(line.shape).map((d) => (
+								<path d={d} />
 							))}
-						</span>
+						</svg>
+						<span class="tick-name">{line.short}</span>
+						<span class="tick-kind">{line.kind.join(" ")}</span>
 					</button>
 				</li>
 			))

@@ -7,7 +7,9 @@
 // name, its middle level with the middle of the name, and down to a little
 // under the name or above the text where that comes sooner. What the shape
 // shown is called is a small note at its foot, shown while the pointer is on
-// the print. The legal notice has the print in its corner too, measured
+// the print; on the opening the note stands at the foot of the paper and
+// shows while the pointer is on the chart, on either half. The legal notice
+// has the print in its corner too, measured
 // against a hidden copy of the home page's first name, so that it stands
 // exactly where the home page's does. Only where the corner has room.
 // On a phone the home page's opening has it, across the paper between the top
@@ -44,7 +46,10 @@ if (plate && halves && first && mark) {
 		range.selectNodeContents(el);
 		return range.getBoundingClientRect();
 	};
-	// The corner's box on the page, for the pointer.
+	// The chart's reach on the opening, from its middle, as shares of the
+	// page's height at a zoom of 1: up, down and to each side.
+	const REACH = [0.22, 0.4, 0.62];
+	// The print's box on the page, for the pointer.
 	let corner = { left: 0, top: 0, right: 0, bottom: 0 };
 	const set = (name: string, value: string) => plate.style.setProperty(name, value);
 	const placePhone = () => {
@@ -64,10 +69,16 @@ if (plate && halves && first && mark) {
 		const canvas = plate.getBoundingClientRect();
 		if (!canvas.width || !canvas.height) return;
 		// The opening: one chart with the field's, which says where it stands.
-		if (field && root.classList.contains("deck") && !halves.classList.contains("is-work")) {
+		const open = !!field && root.classList.contains("deck") && !halves.classList.contains("is-work");
+		plate.classList.toggle("is-open", open);
+		if (open) {
 			const style = getComputedStyle(field);
-			corner = { left: 0, top: 0, right: 0, bottom: 0 };
-			print({ box: [0, 0, 1, 1], at: parseFloat(style.getPropertyValue("--heat-y")), side: 1, zoom: parseFloat(style.getPropertyValue("--heat-zoom")), fade: [0, 0, 0, 0] });
+			const at = parseFloat(style.getPropertyValue("--heat-y"));
+			const zoom = parseFloat(style.getPropertyValue("--heat-zoom"));
+			const [up, down, aside] = REACH.map((share) => (share * canvas.height) / zoom);
+			const middle = canvas.top + at * canvas.height;
+			corner = { left: canvas.right - aside, top: middle - up, right: canvas.right + aside, bottom: middle + down };
+			print({ box: [0, 0, 1, 1], at, side: 1, zoom, fade: [0, 0, 0, 0] });
 			plate.classList.add("is-placed");
 			return;
 		}
@@ -117,8 +128,8 @@ if (plate && halves && first && mark) {
 	wide.addEventListener("change", come);
 	come();
 
-	// What the shape is called shows while a mouse's pointer is on the print in
-	// its corner, whatever else of the page lies over that corner.
+	// What the shape is called shows while a mouse's pointer is on the print,
+	// whatever else of the page lies over it.
 	const on = (event: PointerEvent) =>
 		event.pointerType === "mouse" && event.clientX >= corner.left && event.clientX <= corner.right && event.clientY >= corner.top && event.clientY <= corner.bottom;
 	addEventListener("pointermove", (event) => plate.classList.toggle("is-read", on(event)), { passive: true });

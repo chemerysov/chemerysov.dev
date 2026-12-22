@@ -3,7 +3,7 @@ import Base from "../layouts/Base.astro";
 import Field from "../components/Field.astro";
 import Deck from "../components/Deck.astro";
 import Menu from "../components/Menu.astro";
-import { person, lines } from "../data/cv";
+import { person, intro, lines } from "../data/cv";
 
 const description = `${person.name}: a Wharton graduate in economics and finance who also designs, builds and hosts websites.`;
 const mail = `mailto:${person.email}`;
@@ -16,8 +16,8 @@ const mail = `mailto:${person.email}`;
 			<figure class="plate" aria-hidden="true">
 				<div class="field plate-field"><canvas class="heat"></canvas></div>
 				<figcaption class="plate-names">
-					{lines.map((line) => (
-						<span data-shape={line.shape}>
+					{[intro, ...lines].map((line) => (
+						<span class:list={{ "is-current": line === intro }} data-shape={line.shape}>
 							{line.figure.join(", ")}
 						</span>
 					))}
