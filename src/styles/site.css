@@ -144,7 +144,13 @@ button {
 :root {
 	/* scripts/deck.ts turns --fit down from 1 until the page is one screen. */
 	--say: calc(clamp(22px, min(2.1vw, 3.5vh), 34px) * var(--fit, 1));
-	--say-line: round(var(--say) * 1.34, 1px);
+	--say-line: calc(var(--say) * 1.34);
+}
+/* Chrome before 125 and Firefox before 118 cannot round. */
+@supports (width: round(1px, 1px)) {
+	:root {
+		--say-line: round(var(--say) * 1.34, 1px);
+	}
 }
 .l,
 .fine-fin p {
@@ -1638,6 +1644,12 @@ html.is-fit {
 		transform-origin: 0 100%;
 		translate: calc(var(--turn) * -0.16em) calc(var(--first-em, 2.75) * -1em * sin(calc(var(--turn) * 90deg)) - var(--turn) * 8px);
 	}
+	/* Chrome before 111 has no sine; the ends of the turn are the same. */
+	@supports not (width: calc(1px * sin(1deg))) {
+		.name .first {
+			translate: calc(var(--turn) * -0.16em) calc(var(--first-em, 2.75) * -1em * var(--turn) - var(--turn) * 8px);
+		}
+	}
 	.name .last {
 		top: 0.02em;
 		transform-origin: 0 0;
@@ -1673,7 +1685,12 @@ html.is-fit {
 
 .fine {
 	--say: clamp(17px, min(1.35vw, 2.5vh), 21px);
-	--say-line: round(var(--say) * 1.45, 1px);
+	--say-line: calc(var(--say) * 1.45);
+}
+@supports (width: round(1px, 1px)) {
+	.fine {
+		--say-line: round(var(--say) * 1.45, 1px);
+	}
 }
 .fine section + section {
 	margin-top: calc(var(--say-line) * 1.25);
