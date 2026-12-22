@@ -22,9 +22,13 @@
 	--band-field: #e7e7f0;
 	--edge: 18px;
 	--round: 34px;
-	--name: clamp(64px, 8.2vw, 136px);
+	--name: clamp(44px, 5vw, 84px);
 	--serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
 	--sans: "Figtree Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+	/* One face for what is read, the name and the sentences on both halves,
+	   and one for what is pressed or noted: steps, links and small notes. */
+	--read: var(--serif);
+	--note: var(--sans);
 	/* Selected text on the paper: the ink and the paper changed over. A
 	   shade short of opaque, since WebKit thins an opaque selection colour
 	   until the page shows through it. */
@@ -69,7 +73,7 @@ html {
 body {
 	margin: 0;
 	color: var(--ink);
-	font-family: var(--serif);
+	font-family: var(--read);
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
@@ -106,50 +110,39 @@ button {
 /* The name, split where the halves meet */
 
 .name {
+	font-family: var(--read);
 	font-size: var(--name);
 	line-height: 0.95;
 	font-weight: 400;
+	letter-spacing: -0.02em;
 	white-space: nowrap;
 }
 .name .first {
-	font-family: var(--serif);
-	font-style: italic;
-	letter-spacing: -0.02em;
-	font-variation-settings: "opsz" 72;
 	color: var(--ink);
 }
 .name .last {
-	font-family: var(--sans);
-	font-weight: 760;
-	letter-spacing: -0.055em;
 	color: var(--glass-ink);
 }
 
 /* The small headings of the legal notice's glass half */
 
 .fine-tech .fine-head {
-	font-size: 12.5px;
-	font-family: var(--sans);
-	font-weight: 650;
-	letter-spacing: 0.1em;
-	text-transform: uppercase;
 	color: var(--glass-soft);
 }
 
-/* The sentences: the paper half in the serif, the glass half in the sans, at
-   sizes that look alike. Side by side they share one line height, a whole
-   number of pixels, and start on the same line, so every line on the paper
-   sits level with its line in the glass. */
+/* The sentences, set alike on both halves. Side by side they share one line
+   height, a whole number of pixels, and start on the same line, so every line
+   on the paper sits level with its line in the glass. */
 
 :root {
 	/* scripts/deck.ts turns --fit down from 1 until the page is one screen. */
-	--say: calc(clamp(22px, min(2.1vw, 3.5vh), 34px) * var(--fit, 1));
-	--say-line: calc(var(--say) * 1.34);
+	--say: calc(clamp(19px, min(1.6vw, 2.8vh), 26px) * var(--fit, 1));
+	--say-line: calc(var(--say) * 1.4);
 }
 /* Chrome before 125 and Firefox before 118 cannot round. */
 @supports (width: round(1px, 1px)) {
 	:root {
-		--say-line: round(var(--say) * 1.34, 1px);
+		--say-line: round(var(--say) * 1.4, 1px);
 	}
 }
 .l,
@@ -162,21 +155,18 @@ button {
 }
 .r .say,
 .fine-tech p {
-	font-family: var(--sans);
-	font-size: calc(var(--say) * 0.87);
+	font-size: var(--say);
 	line-height: var(--say-line);
-	font-weight: 520;
-	letter-spacing: -0.016em;
+	letter-spacing: -0.005em;
 	text-wrap: pretty;
 	color: var(--glass-ink);
 }
 .fine-head {
 	margin-bottom: 16px;
-	font-size: 12.5px;
-	font-weight: 500;
+	font-family: var(--note);
+	font-size: 13px;
+	font-weight: 600;
 	line-height: 1.3;
-	letter-spacing: 0.2em;
-	text-transform: uppercase;
 	color: var(--ink-soft);
 }
 /* Liquid glass: a block that blurs and brightens what lies behind it, with a
@@ -234,7 +224,7 @@ button {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	font-family: var(--sans);
+	font-family: var(--note);
 }
 .pill {
 	display: inline-flex;
@@ -242,9 +232,9 @@ button {
 	gap: 7px;
 	padding: 9px 17px;
 	border-radius: 999px;
-	font-family: var(--sans);
-	font-size: 14.5px;
-	font-weight: 600;
+	font-family: var(--note);
+	font-size: 14px;
+	font-weight: 550;
 	text-decoration: none;
 	color: var(--glass-ink);
 }
@@ -290,7 +280,6 @@ button {
 	margin-top: 18px;
 }
 .r .pill {
-	font-size: 13.5px;
 	padding: 8px 15px;
 }
 
@@ -406,10 +395,10 @@ button {
 	left: var(--plate-note-x, 0);
 	top: var(--plate-note-y, 0);
 	display: grid;
-	font-size: 11px;
-	font-style: italic;
+	font-family: var(--note);
+	font-size: 12px;
+	font-weight: 500;
 	line-height: 1.3;
-	letter-spacing: 0.01em;
 	width: max-content;
 	color: var(--ink-soft);
 }
@@ -444,11 +433,9 @@ button {
 	position: absolute;
 	right: 50%;
 	top: 0;
-	padding-right: 0.1em;
+	padding-right: 0.11em;
 	font-size: var(--name);
-	font-style: italic;
 	letter-spacing: -0.02em;
-	font-variation-settings: "opsz" 72;
 	white-space: nowrap;
 	visibility: hidden;
 	pointer-events: none;
@@ -462,10 +449,10 @@ button {
 .legal-link {
 	position: relative;
 	z-index: 4;
+	font-family: var(--note);
 	font-size: 13px;
+	font-weight: 550;
 	line-height: 1.3;
-	letter-spacing: 0.22em;
-	text-transform: uppercase;
 	text-decoration: none;
 	color: var(--ink-soft);
 	transition: color 0.25s;
@@ -504,7 +491,7 @@ button {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px;
-	font-family: var(--sans);
+	font-family: var(--note);
 }
 .steps[hidden] {
 	display: none;
@@ -741,15 +728,15 @@ html.is-fit {
 		min-height: 100svh;
 		/* Where the opening's chart stands, the same on both halves: its
 		   middle, as a share of the page's height, and how large it is. */
-		--open-y: 0.575;
+		--open-y: 0.555;
 		--open-zoom: 1.2;
 	}
 	/* In a low window the type gives way first, then the name with it. The
 	   opening's sentence is sized to keep each half on one line. */
 	:root {
 		--ease: min(1, var(--fit, 1) + 0.25);
-		--name: calc(clamp(64px, 8.2vw, 136px) * var(--ease));
-		--open: calc(min((50vw - 100px) / 17, 5.2vh, 40px) * var(--ease));
+		--name: calc(clamp(44px, 5vw, 84px) * var(--ease));
+		--open: calc(min((50vw - 60px) / 23, 4vh, 30px) * var(--ease));
 	}
 	.ground-glass {
 		grid-column: 2;
@@ -788,19 +775,20 @@ html.is-fit {
 		align-items: baseline;
 		margin-top: clamp(24px, 4.6vh, 46px);
 	}
+	/* The seam runs through the space between the two words. */
 	.name .first {
 		text-align: right;
-		padding-right: 0.1em;
+		padding-right: 0.11em;
 	}
 	.name .last {
-		padding-left: 0.08em;
+		padding-left: 0.11em;
 	}
 
 	/* Each half's text keeps to about 600px and stays near the seam. In a
 	   narrow window the steps give up their margin, then some of their size,
 	   to stay on the paper. */
 	.steps {
-		--tick: min(clamp(15px, 1.15vw, 17px), (50vw - 200px) / 21.9);
+		--tick: min(clamp(13px, 1vw, 14.5px), (50vw - 104px) / 28.4);
 		--steps-pad: clamp(16px, 50vw - 549px, 56px);
 		padding-left: max(var(--steps-pad), calc(100% - 40px - 600px));
 		padding-right: 40px;
@@ -850,9 +838,10 @@ html.is-fit {
 		border-radius: 0 30px 30px 0;
 	}
 
-	/* The opening: the sentence alone, right under the name, a line to each
-	   half, with no glass. The block of glass waits shut at the seam and
-	   comes out of it with the first piece of work. */
+	/* The opening: the sentence alone, right under the name, on one line
+	   that crosses the seam between two words as the name does, with no
+	   glass. The block of glass waits shut at the seam and comes out of it
+	   with the first piece of work. */
 	.deck .slide-intro {
 		/* Out of the grid's one cell, which is centred: measured from the
 		   stage's own top. */
@@ -866,17 +855,16 @@ html.is-fit {
 		white-space: nowrap;
 	}
 	.deck .slide-intro .l {
-		padding-left: 0;
+		padding: 0 0.12em 0 0;
 		font-size: var(--open);
-		font-style: italic;
 	}
 	.deck .slide-intro .r {
 		margin-right: 0;
-		padding: 0 40px;
+		padding: 0;
 	}
 	.deck .slide-intro .say {
-		font-size: calc(var(--open) * 0.9);
-		font-weight: 560;
+		padding-left: 0.12em;
+		font-size: var(--open);
 	}
 	.deck .is-set .slab {
 		transition:
@@ -910,17 +898,8 @@ html.is-fit {
 		margin-left: auto;
 		gap: 5px;
 		padding: 6px 12px 6px 11px;
-		font-size: 11.5px;
-		font-weight: 600;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+		font-size: 12.5px;
 		color: color-mix(in srgb, var(--glass-ink) 78%, transparent);
-	}
-	.pill-legal span {
-		font-family: var(--serif);
-		font-size: 13px;
-		font-style: italic;
-		letter-spacing: 0;
 	}
 	/* The print's canvas is the whole paper half. */
 	.plate {
@@ -955,7 +934,7 @@ html.is-fit {
 		justify-items: end;
 	}
 	/* The pieces of work by name, each under its tick with the kind of work
-	   it was in small italics. The opening has none: they come up with the
+	   it was in small type. The opening has none: they come up with the
 	   first piece of work. */
 	.steps {
 		grid-column: 1;
@@ -978,11 +957,11 @@ html.is-fit {
 		flex: 0 1 auto;
 		justify-content: flex-end;
 		align-items: flex-start;
-		/* What the names leave of the half: together they are about 21.9
-		   times their size and 94px wide. */
+		/* What the names leave of the half: together they are about 28.4
+		   times their size wide. */
 		gap: min(
 			clamp(14px, 1.5vw, 22px),
-			(50vw - 136px - var(--steps-pad) - 21.9 * var(--tick)) / 6
+			(50vw - 42px - var(--steps-pad) - 28.4 * var(--tick)) / 6
 		);
 		margin-right: 0;
 	}
@@ -997,7 +976,6 @@ html.is-fit {
 		height: auto;
 		padding: 0 0 1.35em;
 		text-align: left;
-		font-family: var(--serif);
 		font-size: var(--tick);
 		font-weight: 500;
 		line-height: 1.3;
@@ -1051,11 +1029,9 @@ html.is-fit {
 	.tick-kind {
 		left: 0;
 		bottom: 0;
-		font-size: 0.76em;
-		font-style: italic;
+		font-size: 0.86em;
 		font-weight: 400;
 		line-height: 1.3;
-		letter-spacing: 0.01em;
 		opacity: 0;
 		translate: 0 4px;
 		transition:
@@ -1165,11 +1141,11 @@ html.is-fit {
 		/* On a low screen scripts/deck.ts turns --low down from 1, and the name
 		   gives way before the type does. */
 		--ease: var(--low, 1);
-		--name: calc(min(16vw, 104px) * var(--low, 1));
+		--name: calc(min(13vw, 84px) * var(--low, 1));
 		--pad: max(22px, calc((100vw - 620px) / 2));
 		/* The name on its side: its size, how thick it then is, and where the
 		   text beside it starts. */
-		--spine: calc(clamp(30px, 9.2vw, 44px) * var(--low, 1));
+		--spine: calc(clamp(26px, 7.8vw, 36px) * var(--low, 1));
 		--spine-w: calc(var(--spine) * 0.95);
 		--text-x: calc(var(--pad) + var(--spine-w) + 12px);
 		/* How tall the opening's paper is: its seam a little above the middle
@@ -1374,7 +1350,7 @@ html.is-fit {
 		padding: 0;
 		border: 0;
 		background: none;
-		font-family: var(--serif);
+		font-family: var(--note);
 		line-height: var(--row);
 		text-align: left;
 		color: var(--ink);
@@ -1386,7 +1362,6 @@ html.is-fit {
 	.menu-no {
 		flex: none;
 		width: 19px;
-		font-family: var(--sans);
 		font-size: 10.5px;
 		font-weight: 600;
 		letter-spacing: 0.08em;
@@ -1395,21 +1370,21 @@ html.is-fit {
 	}
 	.menu-name {
 		flex: none;
-		font-size: calc(var(--row) * 0.59);
-		letter-spacing: -0.005em;
+		font-size: calc(var(--row) * 0.5);
+		font-weight: 550;
+		letter-spacing: -0.016em;
 	}
 	.menu-kind {
 		align-self: center;
 		min-width: 0;
 		margin-left: auto;
 		font-size: min(13px, 3.3vw);
-		font-style: italic;
 		line-height: 1.1;
 		text-align: right;
 		color: var(--ink-soft);
 	}
-	.menu-item[aria-current="true"] .menu-name {
-		font-style: italic;
+	.menu-item:not([aria-current="true"]) .menu-name {
+		color: var(--ink-soft);
 	}
 	.menu-item[aria-current="true"] .menu-no {
 		color: var(--ink);
@@ -1428,9 +1403,9 @@ html.is-fit {
 		align-items: center;
 		justify-content: space-between;
 		height: var(--row);
-		font-family: var(--sans);
+		font-family: var(--note);
 		font-size: calc(var(--row) * 0.5);
-		font-weight: 600;
+		font-weight: 550;
 		letter-spacing: -0.016em;
 		text-decoration: none;
 		color: var(--glass-ink);
@@ -1552,8 +1527,8 @@ html.is-fit {
 	}
 	/* Stacked, the halves keep line heights of their own. */
 	.l {
-		font-size: calc(clamp(20px, 5.5vw, 26px) * var(--fit, 1));
-		line-height: 1.28;
+		font-size: calc(clamp(18px, 4.9vw, 22px) * var(--fit, 1));
+		line-height: 1.34;
 		text-wrap: pretty;
 	}
 	.r {
@@ -1570,8 +1545,8 @@ html.is-fit {
 		border-radius: 0 0 26px 26px;
 	}
 	.r .say {
-		font-size: calc(clamp(18px, 4.9vw, 23px) * var(--fit, 1));
-		line-height: 1.32;
+		font-size: calc(clamp(18px, 4.9vw, 22px) * var(--fit, 1));
+		line-height: 1.34;
 	}
 	/* A step smaller, so that a site and its repository share one row down
 	   to 320px: a second row makes the tallest sentence taller, and with it
@@ -1598,16 +1573,14 @@ html.is-fit {
 		min-height: 0;
 		padding: calc(var(--name) * 0.95 + 16px) calc(var(--pad) - 10px) 26px;
 	}
+	.slide-intro .l,
+	.slide-intro .say {
+		font-size: calc(clamp(21px, 6vw, 28px) * var(--low, 1));
+		line-height: 1.22;
+	}
 	.slide-intro .l {
 		margin-top: auto;
-		font-size: calc(clamp(24px, 7.2vw, 36px) * var(--low, 1));
-		line-height: 1.2;
 		text-wrap: balance;
-	}
-	.slide-intro .say {
-		font-size: calc(clamp(21px, 6.1vw, 30px) * var(--low, 1));
-		line-height: 1.25;
-		font-weight: 540;
 	}
 
 	/* The name sits on the seam: the first name just above it on the paper,
@@ -1746,7 +1719,7 @@ html.is-fit {
 	.fine {
 		grid-template-rows: auto auto auto 1fr auto;
 		--say: calc(clamp(17px, 4.6vw, 20px) * var(--fit, 1));
-		--name: calc(min(16vw, 104px) * var(--fit, 1));
+		--name: calc(min(13vw, 84px) * var(--fit, 1));
 		--word: calc(var(--name) * 1.02);
 	}
 	.fine > * {
@@ -1827,7 +1800,7 @@ html.is-fit {
 	   two words smaller. */
 	@media (max-height: 520px) and (min-width: 560px) {
 		.fine {
-			--name: calc(11vh * var(--fit, 1));
+			--name: calc(9vh * var(--fit, 1));
 		}
 		.fine-fin,
 		.fine-tech {
@@ -2046,7 +2019,6 @@ html.is-fit {
 	justify-content: flex-end;
 	padding: 0 62px 64px 56px;
 	color: var(--glass-ink);
-	font-family: var(--sans);
 }
 .missing-tech .field {
 	--heat-y: 0.66;
@@ -2063,9 +2035,8 @@ html.is-fit {
 }
 .missing-text {
 	position: relative;
-	font-size: 23px;
-	font-weight: 520;
-	letter-spacing: -0.015em;
+	font-size: 22px;
+	letter-spacing: -0.005em;
 }
 .missing-tech .pills {
 	margin-top: 20px;
@@ -2085,10 +2056,10 @@ html.is-fit {
 }
 .missing-name .first {
 	text-align: right;
-	padding-right: 0.1em;
+	padding-right: 0.11em;
 }
 .missing-name .last {
-	padding-left: 0.08em;
+	padding-left: 0.11em;
 }
 
 @media (max-width: 959.98px) {
@@ -2117,7 +2088,7 @@ html.is-fit {
 		border-radius: 0 0 28px 28px;
 	}
 	.missing-text {
-		font-size: 20px;
+		font-size: 19px;
 	}
 	/* On a phone the words sit on the seam, one above and one below. */
 	.missing-name {

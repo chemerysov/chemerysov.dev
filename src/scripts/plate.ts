@@ -4,8 +4,8 @@
 // same size, at the same height, its middle on the seam, so the half of the
 // chart that falls on the paper is in ink. For a piece of work it draws back,
 // loose, into the empty corner of the paper, from the page's edge to the
-// name, its middle level with the middle of the name, and down to a little
-// under the name or above the text where that comes sooner. What the shape
+// name and down the first third of the page, or to the text where that comes
+// sooner. What the shape
 // shown is called is a small note at its foot, shown while the pointer is on
 // the print; on the opening the note stands at the foot of the paper and
 // shows while the pointer is on the chart, on either half. The legal notice
@@ -37,6 +37,10 @@ if (plate && halves && first && mark) {
 	const GAP = 26;
 	const LEAST = [200, 150];
 	const LEAST_PHONE = 96;
+	// How far down the page the corner's print reaches, as a share of the
+	// page's height, and where in its box the chart's middle stands.
+	const DEPTH = 0.32;
+	const MIDDLE = 0.46;
 	// How far in from its left, top, right and foot the print fades into the
 	// paper, as shares of its box: early at its foot, where its name comes up.
 	const FADE: [number, number, number, number] = [0.16, 0.12, 0.14, 0.36];
@@ -85,17 +89,14 @@ if (plate && halves && first && mark) {
 		const name = inked(first);
 		const left = MARGIN * 0.4;
 		const top = 14;
-		const bottom = Math.min(name.bottom + name.height * 0.6, text ? text.getBoundingClientRect().top - 14 : Infinity) - frame.top;
+		const bottom = Math.min(Math.max(name.bottom + name.height * 0.6, frame.top + frame.height * DEPTH), text ? text.getBoundingClientRect().top - 14 : Infinity) - frame.top;
 		const height = bottom - top;
 		const width = inked(mark).left - frame.left - left - GAP;
-		// The middle of the name's small letters, about 0.56 of the way down its
-		// line; the chart's own middle stands a little above its foot.
-		const middle = name.top + name.height * 0.56 - frame.top;
 		corner = { left: frame.left + left, top: frame.top + top, right: frame.left + left + width, bottom: frame.top + bottom };
 		set("--plate-note-x", `${MARGIN}px`);
 		set("--plate-note-y", `${Math.round(bottom - 40)}px`);
 		const roomy = width >= LEAST[0] && height >= LEAST[1];
-		if (roomy) print({ box: [left / canvas.width, top / canvas.height, width / canvas.width, height / canvas.height], at: (middle - top) / height - 0.03, zoom: 1.34, fade: FADE });
+		if (roomy) print({ box: [left / canvas.width, top / canvas.height, width / canvas.width, height / canvas.height], at: MIDDLE, zoom: 1.34, fade: FADE });
 		plate.classList.toggle("is-placed", roomy);
 	};
 	// The name changes size with the window, and the text moves with it.
