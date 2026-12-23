@@ -1,11 +1,11 @@
 // The field behind the glass: one chart drawn in depth, a surface clear at
 // its foot and hot at its peaks, cool lavender low down through violet and
 // coral to amber, with 64 curves drawn along it one behind another. Each
-// sentence of the page has its own shape (data/cv.ts says which): what a
-// share may be worth, a fund's J-curve, the risk of two holdings kept together,
-// time on a page, cohorts' retention, quality against file size, a
-// start-up's chance of success and diminishing returns; the legal notice has
-// what a legal claim may pay. No axes and no labels.
+// sentence of the page has its own shape (data/cv.ts says which): a
+// company's value by what it borrows, a fund's J-curve, the risk of two
+// holdings kept together, time on a page, cohorts' retention, the sound of a
+// spoken sentence, a start-up's chance of success and diminishing returns; the
+// legal notice has what a legal claim may pay. No axes and no labels.
 //
 // It answers the person reading. It turns slowly, all the way round, and
 // breathes. Held with a mouse's button on either chart and dragged, it turns
@@ -132,20 +132,19 @@ float g(float x, float m, float s) {
 // z = -1, as a page starts. None begins or ends in a wall, which would be all
 // there is to see from that side: where a curve starts high, it climbs there.
 //
-// What a share may be worth, by how likely a takeover bid is: the business
-// on its own, a lognormal with a long tail of high values and a shoulder low
-// down for a lawsuit lost, gives way to a peak at the bid's price as the bid
-// grows likelier, further back. The whole stands highest in the middle of
-// its depth and sinks gently toward the front and the back, so nothing ends
-// in a cliff.
-float value(float x, float z) {
-	float p = smoothstep(0.6, -0.6, z);
-	float a = max((x + 0.86) * 1.6, 0.001);
-	float l = log(a) - 0.1;
-	float alone = 0.98 * exp(-3.0 * l * l) / a * (1.0 - 0.75 * p);
-	float suit = 0.2 * g(x, -0.66, 0.07) * (1.0 - p);
-	float bid = (0.03 + 0.62 * p) * g(x, 0.42, 0.075 + 0.02 * p);
-	return 1.4 * (alone + suit + bid) * g(z, -0.08, 0.5);
+// What a company is worth, by how much it has borrowed, across, as credit
+// eases and tightens, in depth. Debt adds value up to a point, since interest
+// is taken off before tax, and past it the strain of owing too much takes
+// the value away quickly, down to a low rise: what lenders recover once the
+// company is theirs. The best amount to borrow is a crest that winds, higher
+// and further along while credit is easy and drawn back when it is tight.
+float leverage(float x, float z) {
+	float t = (x + 0.72) / 1.44;
+	float credit = sin(4.3 * z + 0.9);
+	float past = t - (0.47 + 0.2 * credit);
+	float wide = 0.24 - 0.13 * smoothstep(-0.06, 0.06, past);
+	float worth = (0.6 + 0.24 * credit) * g(past, 0.0, wide) + 0.1 * (1.0 - smoothstep(-0.1, 0.2, past)) + 0.17 * g(past, 0.33, 0.09);
+	return worth * (0.55 + 0.45 * g(z, -0.05, 0.5)) * smoothstep(-0.2, 0.06, t) * (1.0 - smoothstep(1.0, 1.2, t)) * (1.0 - smoothstep(0.8, 1.0, abs(z)));
 }
 // A venture fund's value over its life, by quartile: every fund goes down
 // first, the worst, in front, never quite come back, and the best, at the
@@ -192,16 +191,18 @@ float retention(float x, float z) {
 	float kept = held + (0.86 - held) * exp(-(7.5 - 3.5 * u) * max(t, 0.0));
 	return kept * smoothstep(-0.2, 0.02, t) * (1.0 - smoothstep(seen - 0.16, seen, t)) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 }
-// Video quality against file size, by resolution, the smallest picture in
-// front: it is sharp from the first few megabytes but soon has no more to
-// give, while a larger one needs more before it looks like anything and
-// then passes it. The curves cross.
-float quality(float x, float z) {
+// A spoken sentence: how loud it is, moment by moment across and pitch by
+// pitch in depth, the low notes at the back. Each syllable is a burst over
+// the voice's three bands of resonance, which glide as the mouth moves, with
+// two hisses high up between the syllables and a breath in the middle.
+float speech(float x, float z) {
 	float t = (x + 0.72) / 1.44;
-	float r = smoothstep(0.85, -0.85, z);
-	float from = 0.02 + 0.3 * r;
-	float q = (0.3 + 0.56 * r) * (1.0 - exp(-(9.0 - 5.5 * r) * max(t - from, 0.0)));
-	return q * (1.0 - smoothstep(0.84, 1.0, abs(z)));
+	float loud = 0.75 * g(t, 0.07, 0.034) + g(t, 0.2, 0.04) + 0.6 * g(t, 0.31, 0.03) + 0.9 * g(t, 0.44, 0.042)
+		+ 0.7 * g(t, 0.66, 0.034) + 0.95 * g(t, 0.79, 0.046) + 0.5 * g(t, 0.94, 0.04);
+	float voice = 0.84 * g(z, -0.36 + 0.1 * sin(9.0 * t + 0.5), 0.14) + 0.5 * g(z, 0.08 + 0.15 * sin(7.0 * t + 2.0), 0.12)
+		+ 0.26 * g(z, 0.52 + 0.07 * sin(6.0 * t), 0.1);
+	float hiss = (0.3 * g(t, 0.55, 0.028) + 0.22 * g(t, 0.37, 0.018)) * g(z, 0.5, 0.2);
+	return (loud * voice + hiss) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
 // A start-up's chance of success, by the problem it takes on, across, and
 // what it builds for it, in depth. Most pairs fail and lie near the floor.
@@ -252,12 +253,12 @@ float height(float x, float z) {
 	float w[${SHAPES}];
 	for (int i = 0; i < ${SHAPES}; i++) w[i] = mix(texelFetch(uShapes, ivec2(k, i), 0).r, texelFetch(uShapes, ivec2(k + 1, i), 0).r, f - float(k));
 	float h = 0.0;
-	if (w[0] != 0.0) h += w[0] * value(x, z);
+	if (w[0] != 0.0) h += w[0] * leverage(x, z);
 	if (w[1] != 0.0) h += w[1] * jcurve(x, z);
 	if (w[2] != 0.0) h += w[2] * pair(x, z);
 	if (w[3] != 0.0) h += w[3] * visits(x, z);
 	if (w[4] != 0.0) h += w[4] * retention(x, z);
-	if (w[5] != 0.0) h += w[5] * quality(x, z);
+	if (w[5] != 0.0) h += w[5] * speech(x, z);
 	if (w[6] != 0.0) h += w[6] * venture(x, z);
 	if (w[7] != 0.0) h += w[7] * claim(x, z);
 	if (w[8] != 0.0) h += w[8] * returns(x, z);

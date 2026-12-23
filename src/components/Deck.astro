@@ -38,12 +38,22 @@ import { small, WIDE, TALL } from "../data/shapes";
 					{line.links && (
 						<p class="r-links">
 							{line.links.map((link) => (
-								<a class="pill liquid" href={link.href} target="_blank" rel="noopener">
-									{link.label}
-									<svg viewBox="0 0 10 10" aria-hidden="true">
-										<path d="M2.5 7.5 7.5 2.5M3.5 2.5h4v4" />
-									</svg>
-								</a>
+								<span class="r-link">
+									<a class="pill liquid" href={link.href} target="_blank" rel="noopener">
+										{link.label}
+										<svg viewBox="0 0 10 10" aria-hidden="true">
+											<path d="M2.5 7.5 7.5 2.5M3.5 2.5h4v4" />
+										</svg>
+									</a>
+									{link.code && (
+										<a class="pill liquid" href={link.code} target="_blank" rel="noopener" aria-label={`GitHub, ${link.label}`}>
+											GitHub
+											<svg viewBox="0 0 10 10" aria-hidden="true">
+												<path d="M2.5 7.5 7.5 2.5M3.5 2.5h4v4" />
+											</svg>
+										</a>
+									)}
+								</span>
 							))}
 						</p>
 					)}

@@ -32,7 +32,8 @@ export interface Line {
 	figure: [string, string];
 	fin: string;
 	tech: string;
-	links?: { href: string; label: string }[];
+	// Its sites, each with its public repository where it has one.
+	links?: { href: string; label: string; code?: string }[];
 }
 
 // The one sentence that explains the page, split across the seam.
@@ -74,6 +75,47 @@ export const lines: Line[] = [
 		],
 	},
 	{
+		years: "2026",
+		what: "Rightmove PLC Equity Valuation and AI Data Center Debt",
+		short: "Valuations",
+		kind: ["equity and", "debt research"],
+		shape: 0,
+		figure: ["Company value by debt taken on", "as credit eases and tightens"],
+		fin: "To value Rightmove PLC I drew on more than 800 annual reports, filings and court papers. I also put a value on a £1.6bn lawsuit and on the chance of a takeover bid. A second, entirely separate project is about debt. I valued thirteen loans that pay for AI data centers, each repaid from the rent of a single site, and asked how well lenders are paid for the risk.",
+		tech: "I set each valuation out on a website of its own. I built both in TypeScript, with figures exported from the models in Python and charts coded in SVG without a charting library. I wanted to find out whether a valuation presented beautifully is easier to understand, and its weak points easier to see.",
+		links: [
+			{ href: "https://valuation.chemerysov.dev", label: "valuation.chemerysov.dev", code: "https://github.com/chemerysov/valuation.chemerysov.dev" },
+			{ href: "https://ai.debt.chemerysov.dev", label: "ai.debt.chemerysov.dev", code: "https://github.com/chemerysov/ai.debt.chemerysov.dev" },
+		],
+	},
+	{
+		years: "2026",
+		what: "Reader",
+		short: "Reader",
+		kind: ["text-to-speech", "software"],
+		shape: 5,
+		figure: ["Loudness of a spoken sentence", "by pitch"],
+		fin: "Open speech models are now good enough to listen to for hours, but most of the programs around them are still demos. I wanted one I would use every day, so I made Reader. The voice is made on the listener’s own device, so another listener costs me almost nothing, and Reader can stay free.",
+		tech: "Reader runs four open speech models in the browser, on the graphics card where it can, and the text never leaves the device. I built it in TypeScript and React on WebGPU and WebAssembly. It prepares speech well ahead, so a long text plays without gaps, and lights up each word as it is heard.",
+		links: [{ href: "https://reader.chemerysov.dev", label: "reader.chemerysov.dev", code: "https://github.com/chemerysov/reader.chemerysov.dev" }],
+	},
+	{
+		years: "2026",
+		what: "Cekani Design and other client websites",
+		short: "Clients",
+		kind: ["Cekani and", "other websites"],
+		shape: 3,
+		figure: ["Visitors by time on page", "phone to computer"],
+		fin: "For Cekani Design, a New York studio, I set out to understand its design vision in depth: how it approaches every render, plan and interior, and what it brings to each. For a construction company and an admissions advisory I learned the laws their websites had to follow, and helped each owner stay ahead of them.",
+		tech: "Over many rounds I designed and built Cekani’s website in TypeScript and WebGL, to do justice to work I admired. Its gallery taught me that a visitor in a hurry matters as much as the art. For the other two sites I kept video sharp while it loads fast, testing AV1 against H.264 for one and streaming at three levels of quality for the other.",
+		// The two short names first, so that they share a row on a phone.
+		links: [
+			{ href: "https://cekanidesign.com", label: "cekanidesign.com" },
+			{ href: "https://oakcollegiate.com", label: "oakcollegiate.com" },
+			{ href: "https://arucidevelopment.com", label: "arucidevelopment.com" },
+		],
+	},
+	{
 		years: "2020",
 		what: "OpenVPN, Kyiv",
 		short: "OpenVPN",
@@ -82,45 +124,6 @@ export const lines: Line[] = [
 		figure: ["User retention over time", "by monthly cohort"],
 		fin: "As a business analyst intern at OpenVPN I analyzed live user data in SQL across several datasets, on a scale I found daunting. I presented it in Tableau so the company could understand its users better.",
 		tech: "I wrote more than sixty guides, with tutorial videos, for the businesses using its cloud VPN, and documented its operations portal in Confluence. I learned enough networking to attempt to see the enterprise VPN through the eyes of the person setting it up.",
-	},
-	{
-		years: "2026",
-		what: "Rightmove PLC Equity Valuation",
-		short: "Valuation",
-		kind: ["equity", "research"],
-		shape: 0,
-		figure: ["Share value", "by chance of a takeover bid"],
-		fin: "To value Rightmove PLC I drew on more than 800 annual reports, filings and court papers. I tied the forecast to the housing market and the wider economy. I also put a value on a £1.6bn competition lawsuit against the company, and on the chance of a takeover bid.",
-		tech: "Then I set it all out on a website. I built it in TypeScript, with figures exported from the model in Python and charts coded in SVG without a charting library. I wanted to find out whether a valuation presented beautifully is easier to understand, and its weak points easier to see.",
-		links: [
-			{ href: "https://valuation.chemerysov.dev", label: "valuation.chemerysov.dev" },
-			{ href: "https://github.com/chemerysov/valuation.chemerysov.dev", label: "GitHub" },
-		],
-	},
-	{
-		years: "2026",
-		what: "Cekani Design, New York",
-		short: "Cekani",
-		kind: ["design studio", "website"],
-		shape: 3,
-		figure: ["Visitors by time on page", "phone to computer"],
-		fin: "For Cekani Design I set out to understand the studio’s design vision in depth: how it approaches every render, plan and interior, and what it brings to each. Everything I proposed had to show that work in keeping with its broader aesthetic.",
-		tech: "Over many rounds I designed and built its website in TypeScript and WebGL, to do justice to work I admired. The gallery taught me that a visitor in a hurry matters as much as the art. I made its zoom fluent enough to serve both.",
-		links: [{ href: "https://cekanidesign.com", label: "cekanidesign.com" }],
-	},
-	{
-		years: "2026",
-		what: "Client work",
-		short: "Clients",
-		kind: ["websites and", "compliance"],
-		shape: 5,
-		figure: ["Video quality against file size", "by resolution"],
-		fin: "For a New York construction company and a Pennsylvania admissions advisory I learned the laws each website had to follow, from construction advertising to minors’ data. I helped each owner stay ahead of them.",
-		tech: "Then I built both sites, trying to outdo the examples I was shown. Keeping video sharp while it loads fast took far more work than I had expected. For one site I tested AV1 against H.264. For the other I streamed each clip at three levels of quality.",
-		links: [
-			{ href: "https://arucidevelopment.com", label: "arucidevelopment.com" },
-			{ href: "https://oakcollegiate.com", label: "oakcollegiate.com" },
-		],
 	},
 	{
 		years: "2019–2020",

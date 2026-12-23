@@ -289,6 +289,11 @@ button {
 	gap: 8px;
 	margin-top: 18px;
 }
+/* A site and its repository, which stay on one row. */
+.r-link {
+	display: flex;
+	gap: inherit;
+}
 .r .pill {
 	font-size: 13.5px;
 	padding: 8px 15px;

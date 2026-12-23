@@ -12,14 +12,13 @@ const smoothstep = (a: number, b: number, x: number) => {
 };
 const ends = (edge: number, z: number) => 1 - smoothstep(edge, 1, Math.abs(z));
 
-const value = (x: number, z: number) => {
-	const p = smoothstep(0.6, -0.6, z);
-	const a = Math.max((x + 0.86) * 1.6, 0.001);
-	const l = Math.log(a) - 0.1;
-	const alone = ((0.98 * Math.exp(-3 * l * l)) / a) * (1 - 0.75 * p);
-	const suit = 0.2 * g(x, -0.66, 0.07) * (1 - p);
-	const bid = (0.03 + 0.62 * p) * g(x, 0.42, 0.075 + 0.02 * p);
-	return 1.4 * (alone + suit + bid) * g(z, -0.08, 0.5);
+const leverage = (x: number, z: number) => {
+	const t = (x + 0.72) / 1.44;
+	const credit = Math.sin(4.3 * z + 0.9);
+	const past = t - (0.47 + 0.2 * credit);
+	const wide = 0.24 - 0.13 * smoothstep(-0.06, 0.06, past);
+	const worth = (0.6 + 0.24 * credit) * Math.exp(-0.5 * (past / wide) ** 2) + 0.1 * (1 - smoothstep(-0.1, 0.2, past)) + 0.17 * g(past, 0.33, 0.09);
+	return worth * (0.55 + 0.45 * g(z, -0.05, 0.5)) * smoothstep(-0.2, 0.06, t) * (1 - smoothstep(1, 1.2, t)) * ends(0.8, z);
 };
 const jcurve = (x: number, z: number) => {
 	const t = (x + 0.8) / 1.5;
@@ -51,11 +50,14 @@ const retention = (x: number, z: number) => {
 	const kept = held + (0.86 - held) * Math.exp(-(7.5 - 3.5 * u) * Math.max(t, 0));
 	return kept * smoothstep(-0.2, 0.02, t) * (1 - smoothstep(seen - 0.16, seen, t)) * ends(0.86, z);
 };
-const quality = (x: number, z: number) => {
+const speech = (x: number, z: number) => {
 	const t = (x + 0.72) / 1.44;
-	const r = smoothstep(0.85, -0.85, z);
-	const from = 0.02 + 0.3 * r;
-	return (0.3 + 0.56 * r) * (1 - Math.exp(-(9 - 5.5 * r) * Math.max(t - from, 0))) * ends(0.84, z);
+	const loud =
+		0.75 * g(t, 0.07, 0.034) + g(t, 0.2, 0.04) + 0.6 * g(t, 0.31, 0.03) + 0.9 * g(t, 0.44, 0.042) + 0.7 * g(t, 0.66, 0.034) + 0.95 * g(t, 0.79, 0.046) + 0.5 * g(t, 0.94, 0.04);
+	const voice =
+		0.84 * g(z, -0.36 + 0.1 * Math.sin(9 * t + 0.5), 0.14) + 0.5 * g(z, 0.08 + 0.15 * Math.sin(7 * t + 2), 0.12) + 0.26 * g(z, 0.52 + 0.07 * Math.sin(6 * t), 0.1);
+	const hiss = (0.3 * g(t, 0.55, 0.028) + 0.22 * g(t, 0.37, 0.018)) * g(z, 0.5, 0.2);
+	return (loud * voice + hiss) * ends(0.84, z);
 };
 const venture = (x: number, z: number) => {
 	const hill = (atX: number, atZ: number, wide: number, deep: number) => g(x, atX, wide) * g(z, atZ, deep);
@@ -82,7 +84,7 @@ const returns = (x: number, z: number) => {
 	return (0.06 + 0.62 * Math.exp((-(5.2 - 4.3 * deep) * s) / 7)) * smoothstep(-0.2, 0.02, t) * ends(0.84, z);
 };
 
-const shapes = [value, jcurve, pair, visits, retention, quality, venture, claim, returns];
+const shapes = [leverage, jcurve, pair, visits, retention, speech, venture, claim, returns];
 
 // A shape as a small chart: three of its curves, the back one first, each a
 // closed outline whose foot lies under the picture, so that a curve filled
