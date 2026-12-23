@@ -2,7 +2,7 @@
 // wheel or trackpad, the ticks, the arrow keys, and on a touch screen a swipe
 // up, down or sideways, or a line of the contents. One gesture moves one
 // step: a trackpad's flick keeps sending scroll events after the finger
-// lifts, so the next step waits until they stop. The page itself never
+// lifts, and those are told from a new gesture. The page itself never
 // scrolls: it is one screen, with the type sized until the longest piece
 // fits it.
 //
@@ -283,9 +283,27 @@ if (stage && steps && halves) {
 
 	// The wheel steps and never scrolls the page; pinching on a trackpad,
 	// which comes as a wheel with Control held, still zooms.
+	const PUSH = 40;
+	// How far this gesture has gone, and when it last sent anything.
 	let sum = 0;
-	let quiet = 0;
-	let locked = false;
+	let heard = -Infinity;
+	// The way the last step went while its gesture may still be running on, or
+	// 0; when it was taken; and the gesture's speed since, smoothed so that
+	// no single event shows: now, at its fastest, and at its slowest after
+	// it had begun to die away.
+	let spent = 0;
+	let stepped = 0;
+	let speed = 0;
+	let fastest = 0;
+	let slowest = Infinity;
+	// A flick only dies away, so one that has and then speeds up again is a
+	// new push.
+	const pushed = (size: number, time: number) => {
+		speed += (size - speed) * 0.3;
+		fastest = Math.max(fastest, speed);
+		if (speed < fastest * 0.4) slowest = Math.min(slowest, speed);
+		return time - stepped > 400 && speed > slowest * 2.2 && speed > slowest + 6;
+	};
 	addEventListener(
 		"wheel",
 		(event) => {
@@ -298,18 +316,24 @@ if (stage && steps && halves) {
 			if (!direction || open) return;
 			// Every scroll pushes the field, whether or not it steps.
 			send("deck:nudge", { by: delta });
-			clearTimeout(quiet);
-			quiet = setTimeout(() => {
-				locked = false;
-				sum = 0;
-			}, 160);
-			if (locked) return;
-			sum += delta;
-			if (Math.abs(sum) >= 40) {
-				locked = true;
-				sum = 0;
-				show(at + direction);
+			// A new gesture comes after a pause, turns round, which a flick
+			// running on never does, or pushes again. The few pixels a finger
+			// slips back as it lifts are too short to step.
+			if (event.timeStamp - heard > 160) sum = spent = 0;
+			heard = event.timeStamp;
+			if (Math.sign(sum) !== direction) sum = 0;
+			if (direction === spent) {
+				if (!pushed(Math.abs(delta), event.timeStamp)) return;
+				spent = 0;
 			}
+			sum += delta;
+			if (Math.abs(sum) < PUSH) return;
+			sum = 0;
+			spent = direction;
+			stepped = event.timeStamp;
+			speed = fastest = 0;
+			slowest = Infinity;
+			show(at + direction);
 		},
 		{ passive: false },
 	);

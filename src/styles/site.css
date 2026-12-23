@@ -430,6 +430,9 @@ button {
 		opacity 0.5s ease 0.1s,
 		translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s;
 }
+.plate.is-moving .plate-names > span {
+	transition: none;
+}
 @media (hover: none) {
 	.plate-names .is-current {
 		opacity: 0.45;

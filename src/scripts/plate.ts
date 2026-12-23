@@ -63,14 +63,30 @@ if (plate && halves && first && mark) {
 		print({ box: [0, 0, 1, 1], at: 0.6, zoom: 1.2, fade: FADE });
 		plate.classList.toggle("is-placed", height >= LEAST_PHONE);
 	};
-	const place = () => {
+	// The pointer, while it is a mouse's and on the page.
+	let pointer: { x: number; y: number } | undefined;
+	// What the shape is called shows while the pointer is on the print,
+	// whatever else of the page lies over it.
+	const read = () =>
+		plate.classList.toggle("is-read", !!pointer && pointer.x >= corner.left && pointer.x <= corner.right && pointer.y >= corner.top && pointer.y <= corner.bottom);
+	// Whether the note stands where the opening has it. It changes place
+	// unseen: the name leaving goes at once, and the next comes in there.
+	const openTo = (open: boolean) => {
+		if (open === plate.classList.contains("is-open")) return;
+		plate.classList.remove("is-read");
+		plate.classList.add("is-moving");
+		plate.classList.toggle("is-open", open);
+		void plate.offsetWidth;
+		plate.classList.remove("is-moving");
+	};
+	const stand = () => {
 		if (!wide.matches) return placePhone();
 		const frame = halves.getBoundingClientRect();
 		const canvas = plate.getBoundingClientRect();
 		if (!canvas.width || !canvas.height) return;
 		// The opening: one chart with the field's, which says where it stands.
 		const open = !!field && root.classList.contains("deck") && !halves.classList.contains("is-work");
-		plate.classList.toggle("is-open", open);
+		openTo(open);
 		if (open) {
 			const style = getComputedStyle(field);
 			const at = parseFloat(style.getPropertyValue("--heat-y"));
@@ -97,6 +113,11 @@ if (plate && halves && first && mark) {
 		const roomy = width >= LEAST[0] && height >= LEAST[1];
 		if (roomy) print({ box: [left / canvas.width, top / canvas.height, width / canvas.width, height / canvas.height], at: (middle - top) / height - 0.03, zoom: 1.34, fade: FADE });
 		plate.classList.toggle("is-placed", roomy);
+	};
+	// The print moves under a pointer at rest too.
+	const place = () => {
+		stand();
+		read();
 	};
 	// The name changes size with the window, and the text moves with it.
 	const sized = new ResizeObserver(place);
@@ -128,12 +149,12 @@ if (plate && halves && first && mark) {
 	wide.addEventListener("change", come);
 	come();
 
-	// What the shape is called shows while a mouse's pointer is on the print,
-	// whatever else of the page lies over it.
-	const on = (event: PointerEvent) =>
-		event.pointerType === "mouse" && event.clientX >= corner.left && event.clientX <= corner.right && event.clientY >= corner.top && event.clientY <= corner.bottom;
-	addEventListener("pointermove", (event) => plate.classList.toggle("is-read", on(event)), { passive: true });
-	root.addEventListener("pointerleave", () => plate.classList.remove("is-read"));
+	const point = (event: PointerEvent) => {
+		pointer = event.type === "pointermove" && event.pointerType === "mouse" ? { x: event.clientX, y: event.clientY } : undefined;
+		read();
+	};
+	addEventListener("pointermove", point, { passive: true });
+	root.addEventListener("pointerleave", point);
 
 	const names = [...plate.querySelectorAll<HTMLElement>("[data-shape]")];
 	document.addEventListener("deck:step", (event) => {
