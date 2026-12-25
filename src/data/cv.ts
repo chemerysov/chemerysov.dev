@@ -96,7 +96,7 @@ export const lines: Line[] = [
 		shape: 5,
 		figure: ["Loudness of a spoken sentence", "by pitch"],
 		fin: "Open speech models are now good enough to listen to for hours, but most of the programs around them are still demos. I wanted one I would use every day, so I made Reader. The voice is made on the listener’s own device, so another listener costs me almost nothing, and Reader can stay free.",
-		tech: "Reader runs four open speech models in the browser, and the text never leaves the device. I built it in TypeScript and React on WebGPU and WebAssembly. It prepares speech ahead, so a long text plays without gaps, and lights up each word as it is heard. It reads PDFs too, with a layout model for reading order and text recognition for scans.",
+		tech: "Reader runs four open speech models in the browser, and the text never leaves the device. I built it in TypeScript and React on WebGPU and WebAssembly, and then as an iOS app in Swift. It prepares speech ahead, so a long text plays without gaps, and lights up each word as it is heard. It reads PDFs too, with a layout model for reading order and text recognition for scans.",
 		links: [{ href: "https://reader.chemerysov.dev", label: "reader.chemerysov.dev", code: "https://github.com/chemerysov/reader.chemerysov.dev" }],
 	},
 	{
