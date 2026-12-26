@@ -10,7 +10,7 @@ export const person = {
 	first: "Andrii",
 	// The county, as the top of the paper and the legal notice give it.
 	town: "Lancashire",
-	email: "achemerysov@gmail.com",
+	email: "andrii@chemerysov.dev",
 	linkedin: "https://www.linkedin.com/in/achemerysov",
 	github: "https://github.com/chemerysov",
 	// Exported from the CV's Word file and copied into public/ by deploy.sh.
