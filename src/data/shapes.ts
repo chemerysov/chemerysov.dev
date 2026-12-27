@@ -83,8 +83,25 @@ const returns = (x: number, z: number) => {
 	const s = Math.floor(k) + smoothstep(0.6, 1, k - Math.floor(k));
 	return (0.06 + 0.62 * Math.exp((-(5.2 - 4.3 * deep) * s) / 7)) * smoothstep(-0.2, 0.02, t) * ends(0.84, z);
 };
+const value = (x: number, z: number) => {
+	const p = smoothstep(0.6, -0.6, z);
+	const a = Math.max((x + 0.86) * 1.6, 0.001);
+	const l = Math.log(a) - 0.1;
+	const alone = ((0.98 * Math.exp(-3 * l * l)) / a) * (1 - 0.75 * p);
+	const suit = 0.2 * g(x, -0.66, 0.07) * (1 - p);
+	const bid = (0.03 + 0.62 * p) * g(x, 0.42, 0.075 + 0.02 * p);
+	return 1.4 * (alone + suit + bid) * g(z, -0.08, 0.5);
+};
+const argument = (x: number, z: number) => {
+	const pairs = 0.42 * (1 - smoothstep(0.12, -0.42, z));
+	const single = 0.17 * (1 - smoothstep(0.62, 0.12, z));
+	const wide = 0.055 + 0.05 * smoothstep(0.5, -0.5, z);
+	const left = 0.2 * g(x, -pairs - single, wide) + 0.27 * g(x, -pairs + single, wide);
+	const right = 0.24 * g(x, pairs - single, wide) + 0.17 * g(x, pairs + single, wide);
+	return (left + right) * (0.72 + 0.38 * g(z, -0.36, 0.22)) * smoothstep(-0.98, -0.42, z) * (1 - smoothstep(0.62, 1, z));
+};
 
-const shapes = [leverage, jcurve, pair, visits, retention, speech, venture, claim, returns];
+const shapes = [leverage, jcurve, pair, visits, retention, speech, venture, claim, returns, value, argument];
 
 // A shape as a small chart: three of its curves, the back one first, each a
 // closed outline whose foot lies under the picture, so that a curve filled

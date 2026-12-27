@@ -4,8 +4,9 @@
 // sentence of the page has its own shape (data/cv.ts says which): a
 // company's value by what it borrows, a fund's J-curve, the risk of two
 // holdings kept together, time on a page, cohorts' retention, the sound of a
-// spoken sentence, a start-up's chance of success and diminishing returns; the
-// legal notice has what a legal claim may pay. No axes and no labels.
+// spoken sentence, a start-up's chance of success, diminishing returns, what a
+// share may be worth and premises joining into a conclusion; the legal notice
+// has what a legal claim may pay. No axes and no labels.
 //
 // It answers the person reading. It turns slowly, all the way round, and
 // breathes. Held with a mouse's button on either chart and dragged, it turns
@@ -48,7 +49,7 @@ import { carry, kept } from "./carry";
 import { TEXT } from "./cursor";
 import { spring } from "./spring";
 
-const SHAPES = 9;
+const SHAPES = 11;
 // Curves on the chart, and the pieces each is drawn in.
 const SLICES = 64;
 const PIECES = 220;
@@ -80,6 +81,8 @@ const POSES: [number, number][] = [
 	[0.5, 0.97],
 	[0.42, 1],
 	[0.4, 1],
+	[0.5, 1],
+	[0.52, 1],
 ];
 // The turn a page starts at, in radians; the turn the chart makes by itself
 // in a second, a full one in two and a half minutes; what a step adds to
@@ -246,6 +249,33 @@ float returns(float x, float z) {
 	float r = 0.06 + 0.62 * exp(-(5.2 - 4.3 * deep) * s / 7.0);
 	return r * smoothstep(-0.2, 0.02, t) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
 }
+// What a share may be worth, by how likely a takeover bid is: the business
+// on its own, a lognormal with a long tail of high values and a shoulder low
+// down for a lawsuit lost, gives way to a peak at the bid's price as the bid
+// grows likelier, further back. The whole stands highest in the middle of
+// its depth and sinks gently toward the front and the back, so nothing ends
+// in a cliff.
+float value(float x, float z) {
+	float p = smoothstep(0.6, -0.6, z);
+	float a = max((x + 0.86) * 1.6, 0.001);
+	float l = log(a) - 0.1;
+	float alone = 0.98 * exp(-3.0 * l * l) / a * (1.0 - 0.75 * p);
+	float suit = 0.2 * g(x, -0.66, 0.07) * (1.0 - p);
+	float bid = (0.03 + 0.62 * p) * g(x, 0.42, 0.075 + 0.02 * p);
+	return 1.4 * (alone + suit + bid) * g(z, -0.08, 0.5);
+}
+// The weight an argument carries, from its premises, in front, to its
+// conclusion, at the back: four premises, some stronger than others, join
+// two by two into the statements that follow from them, and those into one,
+// the highest, which slopes away behind.
+float argument(float x, float z) {
+	float pairs = 0.42 * (1.0 - smoothstep(0.12, -0.42, z));
+	float single = 0.17 * (1.0 - smoothstep(0.62, 0.12, z));
+	float wide = 0.055 + 0.05 * smoothstep(0.5, -0.5, z);
+	float left = 0.2 * g(x, -pairs - single, wide) + 0.27 * g(x, -pairs + single, wide);
+	float right = 0.24 * g(x, pairs - single, wide) + 0.17 * g(x, pairs + single, wide);
+	return (left + right) * (0.72 + 0.38 * g(z, -0.36, 0.22)) * smoothstep(-0.98, -0.42, z) * (1.0 - smoothstep(0.62, 1.0, z));
+}
 float height(float x, float z) {
 	// The shapes at this depth, between the two curves nearest it.
 	float f = clamp(z * 0.5 + 0.5, 0.0, 1.0) * ${SLICES - 1}.0;
@@ -262,6 +292,8 @@ float height(float x, float z) {
 	if (w[6] != 0.0) h += w[6] * venture(x, z);
 	if (w[7] != 0.0) h += w[7] * claim(x, z);
 	if (w[8] != 0.0) h += w[8] * returns(x, z);
+	if (w[9] != 0.0) h += w[9] * value(x, z);
+	if (w[10] != 0.0) h += w[10] * argument(x, z);
 	h = max(h, 0.0);
 	// It breathes, so nothing stands quite still.
 	h *= 1.0 + 0.045 * sin(0.45 * uT + 2.4 * z);

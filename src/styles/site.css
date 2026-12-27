@@ -808,8 +808,8 @@ html.is-fit {
 	   narrow window the steps give up their margin, then some of their size,
 	   to stay on the paper. */
 	.steps {
-		--tick: min(clamp(15px, 1.15vw, 17px), (50vw - 200px) / 21.9);
-		--steps-pad: clamp(16px, 50vw - 549px, 56px);
+		--tick: min(clamp(15px, 1.15vw, 17px), (50vw - 328px) / 23.8);
+		--steps-pad: clamp(16px, 50vw - 745px, 56px);
 		padding-left: max(var(--steps-pad), calc(100% - 40px - 600px));
 		padding-right: 40px;
 	}
@@ -986,11 +986,11 @@ html.is-fit {
 		flex: 0 1 auto;
 		justify-content: flex-end;
 		align-items: flex-start;
-		/* What the names leave of the half: together they are about 21.9
-		   times their size and 94px wide. */
+		/* What the names leave of the half: together they are about 23.8
+		   times their size and 176px wide. */
 		gap: min(
-			clamp(14px, 1.5vw, 22px),
-			(50vw - 136px - var(--steps-pad) - 21.9 * var(--tick)) / 6
+			clamp(12px, 1.5vw, 22px),
+			(50vw - 216px - var(--steps-pad) - 23.8 * var(--tick)) / 8
 		);
 		margin-right: 0;
 	}
@@ -1094,6 +1094,42 @@ html.is-fit {
 		transition:
 			opacity 0.2s ease,
 			translate 0.2s ease;
+	}
+	/* In a window too narrow for all the names each step is its chart alone,
+	   named, over the kind of work, while it is shown or pointed at. */
+	@media (max-width: 1279.98px) {
+		.steps {
+			--tick: 15px;
+		}
+		.ticks {
+			gap: 12px;
+		}
+		.ticks li {
+			width: min(46px, (50vw - 152px) / 9);
+		}
+		.tick {
+			width: 100%;
+			padding-bottom: 2.7em;
+		}
+		.tick-name {
+			position: absolute;
+			left: 0;
+			bottom: 1.05em;
+			white-space: nowrap;
+			opacity: 0;
+			transition: opacity 0.25s ease;
+		}
+		.ticks li:nth-last-child(-n + 2) .tick-name {
+			left: auto;
+			right: 0;
+		}
+		.tick[aria-current="true"] .tick-name,
+		.tick:is(:hover, :focus-visible) .tick-name {
+			opacity: 1;
+		}
+		.ticks:has(.tick:is(:hover, :focus-visible)) .tick[aria-current="true"]:not(:hover, :focus-visible) .tick-name {
+			opacity: 0;
+		}
 	}
 	.tech-links {
 		grid-column: 2;
@@ -1491,10 +1527,10 @@ html.is-fit {
 		.menu-fin {
 			display: grid;
 			grid-auto-flow: column;
-			grid-template-rows: repeat(4, auto);
+			grid-template-rows: repeat(5, auto);
 			column-gap: 32px;
 		}
-		.menu-fin li:nth-child(5) .menu-item {
+		.menu-fin li:nth-child(6) .menu-item {
 			border-top: 0;
 		}
 		.menu-tech {
