@@ -7,8 +7,9 @@ import { band } from "./page";
 const fine = document.querySelector<HTMLElement>(".halves.fine");
 const glass = fine?.querySelector<HTMLElement>(".fine-tech");
 const links = fine?.querySelector<HTMLElement>(".tech-links");
+const last = fine?.querySelector<HTMLElement>(".name .last");
 
-if (fine && glass && links) {
+if (fine && glass && links && last) {
 	const root = document.documentElement;
 	const phone = matchMedia("(max-width: 959.98px)");
 	const FLOOR = 0.5;
@@ -31,6 +32,8 @@ if (fine && glass && links) {
 				}
 			fits(low);
 		}
+		// Where the paper ends, for the sheet under it (site.css, .opens).
+		fine.style.setProperty("--sheet", `${last.getBoundingClientRect().top - fine.getBoundingClientRect().top}px`);
 		band();
 	};
 	fit();

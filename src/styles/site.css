@@ -1859,6 +1859,85 @@ html.is-fit {
 	}
 }
 
+/* The first frame is the two halves alone, and what stands on them comes up
+   whole once it has its fonts and its size (scripts/arrive.ts). If that never
+   comes, it shows after four seconds or less as the styles alone have it. Without
+   scripts it is there from the start. Each part comes up by itself, since
+   glass blurs nothing behind it while something around it is fading. */
+.opens
+	:is(
+		.name,
+		.slab,
+		.slide,
+		.steps,
+		.cue,
+		.legal-link,
+		.fine-fin,
+		.fine-tech,
+		.missing-text,
+		.pills > .pill
+	) {
+	animation: arrive 0.45s ease;
+}
+.opens:not(.has-arrived)
+	:is(
+		.name,
+		.slab,
+		.slide,
+		.steps,
+		.cue,
+		.legal-link,
+		.fine-fin,
+		.fine-tech,
+		.missing-text,
+		.pills > .pill
+	) {
+	animation: wait var(--wait-for, 4s);
+}
+/* The pieces of work come later still: where the scripts are only slow, the
+   page must not show all of them and then fold them away. */
+.opens:not(.has-arrived, .deck) .slide:not(.slide-intro) {
+	animation-duration: calc(var(--wait-for, 4s) + 6s);
+}
+@keyframes arrive {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes wait {
+	from,
+	to {
+		opacity: 0;
+	}
+}
+/* On a phone the paper ends where a script has measured: until then it ends
+   where it will on most. The legal notice keeps this sheet under its own
+   blocks of paper, which come up with their text. */
+@media (max-width: 959.98px) {
+	.opens:not(.deck, .has-arrived) .halves::before,
+	.opens .fine::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		height: var(--sheet, calc(var(--intro-paper) + 50px));
+		z-index: -1;
+		background: var(--paper);
+	}
+	.fine {
+		--sheet: 47.7svh;
+	}
+	/* The colours of Safari's bands, as scripts/page.ts then sets them. */
+	.opens:not(.has-arrived) {
+		background: var(--band-field);
+	}
+	.opens:not(.has-arrived) .bar-first {
+		display: block;
+		background: var(--paper);
+	}
+}
+
 /* Between the pages, where the browser can: the page leaving dims and the
    one arriving is drawn over it one half against the other, the paper from
    the top down and the glass from the bottom up on the way to the legal
@@ -2373,6 +2452,10 @@ html.is-fit {
 }
 .bar-bottom {
 	bottom: 0;
+}
+/* The strip's until the page has its scripts (above, .opens). */
+.bar-first {
+	display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

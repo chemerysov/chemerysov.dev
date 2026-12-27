@@ -1,7 +1,12 @@
-// Before the page is first drawn: what the page left handed on in the
-// window's name (carry.ts) is taken out of it and kept for this page's
-// scripts, and the cursors are put under the pointer's place, so they stand
-// there from the first frame of a change of page (cursor.ts).
+// Before the page is first drawn: the page is told that scripts run, so that
+// its first frame is the two halves alone and what stands on them waits to be
+// sized (arrive.ts); what the page left handed on in the window's name
+// (carry.ts) is taken out of it and kept for this page's scripts, and the
+// cursors are put under the pointer's place, so they stand there from the
+// first frame of a change of page (cursor.ts). The later this comes, the less
+// is waited after it.
+document.documentElement.classList.add("opens");
+document.documentElement.style.setProperty("--wait-for", `${Math.max(1500, 4000 - Math.round(performance.now()))}ms`);
 (() => {
 	const found = /^kept (\{.*\})$/.exec(window.name);
 	if (!found) return;

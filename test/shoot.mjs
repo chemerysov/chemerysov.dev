@@ -29,7 +29,9 @@ const problems = [];
 await mkdir("test/shots", { recursive: true });
 
 for (const engine of engines) {
-	const browser = await kinds[engine].launch();
+	// Chromium draws the charts on the Mac's own graphics, many times faster
+	// than in software.
+	const browser = await kinds[engine].launch(engine === "chromium" ? { channel: "chromium", args: ["--use-angle=metal"] } : {});
 	for (const [size, options] of Object.entries(sizes)) {
 		const context = await browser.newContext(engine === "firefox" ? { ...options, isMobile: undefined } : options);
 		const page = await context.newPage();

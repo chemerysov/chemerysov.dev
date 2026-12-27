@@ -6,6 +6,10 @@ import "../styles/site.css";
 import { person } from "../data/cv";
 // Served as it is, from a file of its own, so that it can run before the first frame.
 import carryFirst from "../scripts/carry-first.js?url";
+// Asked for with the page itself, since the page waits for them (scripts/arrive.ts).
+import serif from "@fontsource-variable/newsreader/files/newsreader-latin-standard-normal.woff2?url";
+import italic from "@fontsource-variable/newsreader/files/newsreader-latin-standard-italic.woff2?url";
+import sans from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url";
 
 interface Props {
 	title: string;
@@ -26,6 +30,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<script is:inline src="/recover.js"></script>
+		{[italic, sans, serif].map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		{noindex && <meta name="robots" content="noindex" />}
@@ -45,6 +50,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 		<script is:inline src={carryFirst}></script>
 	</head>
 	<body>
+		<div class="bar bar-top bar-first" aria-hidden="true"></div>
 		<slot />
 		<!-- The cursors (scripts/cursor.ts), in the page from the start so that a change of page carries them over. -->
 		<div class="cursor cursor-fin" aria-hidden="true">
@@ -60,6 +66,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 			import "../scripts/page";
 			import "../scripts/glass";
 			import "../scripts/cursor";
+			import "../scripts/arrive";
 		</script>
 	</body>
 </html>
