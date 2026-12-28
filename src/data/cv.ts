@@ -114,8 +114,8 @@ export const lines: Line[] = [
 		kind: ["philosophy", "and AI"],
 		shape: 10,
 		figure: ["Weight of an argument", "from premises to conclusion"],
-		fin: "Premise, Conclusion sets out philosophers’ arguments as short premises and what follows from them, beginning with Plato’s Crito. Much of the work was deciding what an AI may read under copyright law and open licenses. Of over 9,100 studies on Plato, about 3,500 passed.",
-		tech: "An AI reads the dialogue and more than thirty scholarly works on it, and condenses them into about fifty arguments, with passages and sources cited. I built the site in TypeScript around one chart of the whole work, which follows the reader and shows what each argument rests on.",
+		fin: "Premise, Conclusion sets out philosophers’ arguments as premises and what follows from them, beginning with Plato’s Apology and Crito. Much of the work was deciding what an AI may read under copyright law and open licenses. Of 9,120 studies on Plato, about 3,500 passed.",
+		tech: "An AI condenses both works and about seventy studies into short arguments with sources cited, and puts each argument into formal logic twice, independently. Z3, a program that proves theorems, then tests whether every conclusion follows. I built the site in TypeScript around a chart that shows what each argument rests on.",
 		links: [{ href: "https://premise.conclusion.chemerysov.dev", label: "premise.conclusion.chemerysov.dev" }],
 	},
 	{
