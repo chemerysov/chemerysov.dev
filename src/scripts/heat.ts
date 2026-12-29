@@ -4,7 +4,7 @@
 // sentence of the page has its own shape (data/cv.ts says which): a
 // company's value by what it borrows, a fund's J-curve, the risk of two
 // holdings kept together, time on a page, cohorts' retention, a page being
-// read aloud, a start-up's chance of success, the volatility of options, what a
+// read aloud, a start-up's chance of success, half a century of interest rates, what a
 // share may be worth and premises joining into a conclusion; the legal notice
 // has what a legal claim may pay. No axes and no labels.
 //
@@ -46,6 +46,7 @@
 // paper's corner.
 
 import { carry, kept } from "./carry";
+import { yields } from "../data/yields";
 import { TEXT } from "./cursor";
 import { spring } from "./spring";
 
@@ -111,6 +112,8 @@ uniform vec2 uToward;
 // How much of each shape each curve has taken: a column for
 // each curve, a row for each shape.
 uniform highp sampler2D uShapes;
+// What the US Treasury paid to borrow, year by year (data/yields.ts).
+uniform vec3 uYields[${yields.length}];
 uniform float uT;
 // The pointer on the field, how high it lifts and how far around it.
 uniform vec3 uTouch;
@@ -240,17 +243,22 @@ float claim(float x, float z) {
 	float win = (0.02 + 0.5 * near * near) * g(t, 0.92, 0.035);
 	return (lose + settle + win) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 }
-// The volatility that the prices of options imply, by the price at which
-// they may be exercised, across, and the time they have left, in depth. With
-// years to go, at the back, it is nearly the same at every price; as expiry
-// nears it bends into a smile, higher toward low prices, since a sudden fall
-// is what buyers insure against.
-float volatility(float x, float z) {
-	float t = (x + 0.72) / 1.44;
-	float soon = smoothstep(-0.85, 0.7, z);
-	float m = t - 0.6;
-	float smile = (0.12 + 1.5 * pow(soon, 1.6)) * (m < 0.0 ? 1.5 : 1.9) * m * m;
-	return (0.07 + 0.05 * (1.0 - soon) + smile) * smoothstep(-0.24, 0.04, t) * (1.0 - smoothstep(1.0, 1.24, t)) * (1.0 - smoothstep(0.8, 1.0, abs(z)));
+// What the US Treasury paid to borrow, from 1976 to 2026, across, by how long
+// it borrowed for, in depth: three months in front, two years in the middle
+// and ten years at the back. Rates climb to their peak of 1981 and come down
+// in waves; the short ones lie on the floor through the 2010s while the long
+// ones stay above them, and rise past them in 2023. A smooth curve runs
+// through the years, and another through the three lengths.
+float curve(float x, float z) {
+	float t = (x + 0.74) / 1.48;
+	float at = clamp(t, 0.0, 1.0) * ${yields.length - 1}.0;
+	int i = int(min(floor(at), ${yields.length - 2}.0));
+	float f = at - float(i);
+	vec3 a = uYields[max(i - 1, 0)], b = uYields[i], c = uYields[i + 1], d = uYields[min(i + 2, ${yields.length - 1})];
+	vec3 y = b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)));
+	float m = clamp(0.5 - z / 1.6, 0.0, 1.0);
+	float paid = dot(y, vec3((1.0 - m) * (1.0 - 2.0 * m), 4.0 * m * (1.0 - m), m * (2.0 * m - 1.0)));
+	return paid / 18.5 * smoothstep(-0.17, 0.0, t) * (1.0 - smoothstep(1.0, 1.17, t)) * (1.0 - smoothstep(0.6, 1.0, abs(z)));
 }
 // What a share may be worth, by how likely a takeover bid is: the business
 // on its own, a lognormal with a long tail of high values and a shoulder low
@@ -294,7 +302,7 @@ float height(float x, float z) {
 	if (w[5] != 0.0) h += w[5] * page(x, z);
 	if (w[6] != 0.0) h += w[6] * venture(x, z);
 	if (w[7] != 0.0) h += w[7] * claim(x, z);
-	if (w[8] != 0.0) h += w[8] * volatility(x, z);
+	if (w[8] != 0.0) h += w[8] * curve(x, z);
 	if (w[9] != 0.0) h += w[9] * value(x, z);
 	if (w[10] != 0.0) h += w[10] * argument(x, z);
 	h = max(h, 0.0);
@@ -890,6 +898,8 @@ const heat = (field: HTMLElement) => {
 		slices = program(gl, sliceVertex, inked ? inkFragment : sliceFragment);
 		blur = program(gl, fullVertex, blurFragment);
 		for (const name of ["uProj", "uView", "uRow", "uFlip", "uToward", "uShapes", "uT", "uTouch", "uNear", "uAspect", "uWave", "uEnd", "uSize", "uFlare", "uPx", "uWin", "uFade"]) where[name] = gl.getUniformLocation(slices, name);
+		gl.useProgram(slices);
+		gl.uniform3fv(gl.getUniformLocation(slices, "uYields"), yields.flat());
 		for (const name of ["uTex", "uStep", "uGlow"]) where[name] = gl.getUniformLocation(blur, name);
 		// One band of the surface: a strip of points along it, each on the curve
 		// behind it and the curve in front.

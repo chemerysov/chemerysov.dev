@@ -4,6 +4,8 @@
 // the two together. Across is x and depth is z, each from -1 to 1, the back
 // at z = -1.
 
+import { yields } from "./yields";
+
 const g = (x: number, m: number, s: number) => Math.exp(-0.5 * ((x - m) / s) ** 2);
 const clamp = (x: number, low: number, high: number) => Math.min(high, Math.max(low, x));
 const smoothstep = (a: number, b: number, x: number) => {
@@ -79,12 +81,19 @@ const claim = (x: number, z: number) => {
 	const win = (0.02 + 0.5 * near * near) * g(t, 0.92, 0.035);
 	return (lose + settle + win) * ends(0.86, z);
 };
-const volatility = (x: number, z: number) => {
-	const t = (x + 0.72) / 1.44;
-	const soon = smoothstep(-0.85, 0.7, z);
-	const m = t - 0.6;
-	const smile = (0.12 + 1.5 * soon ** 1.6) * (m < 0 ? 1.5 : 1.9) * m * m;
-	return (0.07 + 0.05 * (1 - soon) + smile) * smoothstep(-0.24, 0.04, t) * (1 - smoothstep(1, 1.24, t)) * ends(0.8, z);
+const curve = (x: number, z: number) => {
+	const t = (x + 0.74) / 1.48;
+	const years = yields.length - 1;
+	const at = clamp(t, 0, 1) * years;
+	const i = Math.min(Math.floor(at), years - 1);
+	const f = at - i;
+	const [short, middle, long] = [0, 1, 2].map((k) => {
+		const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map((n) => yields[clamp(n, 0, years)][k]);
+		return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+	});
+	const m = clamp(0.5 - z / 1.6, 0, 1);
+	const paid = short * (1 - m) * (1 - 2 * m) + middle * 4 * m * (1 - m) + long * m * (2 * m - 1);
+	return (paid / 18.5) * smoothstep(-0.17, 0, t) * (1 - smoothstep(1, 1.17, t)) * ends(0.6, z);
 };
 const value = (x: number, z: number) => {
 	const p = smoothstep(0.6, -0.6, z);
@@ -104,7 +113,7 @@ const argument = (x: number, z: number) => {
 	return (left + right) * (0.72 + 0.38 * g(z, -0.36, 0.22)) * smoothstep(-0.98, -0.42, z) * (1 - smoothstep(0.62, 1, z));
 };
 
-const shapes = [leverage, jcurve, pair, visits, retention, page, venture, claim, volatility, value, argument];
+const shapes = [leverage, jcurve, pair, visits, retention, page, venture, claim, curve, value, argument];
 
 // A shape as a small chart: three of its curves, the back one first, each a
 // closed outline whose foot lies under the picture, so that a curve filled
