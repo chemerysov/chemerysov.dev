@@ -70,7 +70,7 @@ export const lines: Line[] = [
 		shape: 1,
 		figure: ["A fund’s value over its life", "by quartile"],
 		fin: "At AVentures Capital I researched and co-\u2060wrote the fund’s Dealbook of Ukraine 2024, on investment and M&A in Ukrainian tech. I also helped look for buyers of a stake in a health-\u2060tech company it had backed.",
-		tech: "I talked to founders, people I had looked up to since my own start-\u2060ups, and studied the software services industry of Central and Eastern Europe. I came to believe that the future of work in finance runs through technology.",
+		tech: "I built the table of deals behind the report, talked to founders about them, and helped research the software services industry of Central and Eastern Europe. Nearly all of the deals were in software or hardware, so understanding them took technology as well as finance. The internship convinced me that work in finance will increasingly need both.",
 		links: [
 			{
 				href: "https://www.slideshare.net/slideshow/dealbook-of-ukraine-2024-edition-report/270058911",
