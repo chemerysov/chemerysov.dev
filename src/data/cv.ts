@@ -124,7 +124,7 @@ export const lines: Line[] = [
 		figure: ["Weight of an argument", "from premises to conclusion"],
 		fin: "A valuation often turns on a few key questions and how well their answers are argued. Argument is studied most closely in philosophy, so Premise, Conclusion sets out philosophers’ arguments step by step, beginning with four dialogues of Plato. Of 9,120 papers on Plato, about 3,500 passed a check of copyright and license.",
 		tech: "AI condensed the dialogues and about 170 papers into 218 arguments, each put into formal logic and tested by the Z3 theorem prover. Much of the work went into an interactive chart, in TypeScript and SVG, that maps each dialogue. Beside the text, it marks the argument being read and all it rests on, so that a reader keeps track of a long line of argument.",
-		links: [{ href: "https://premise.conclusion.chemerysov.dev", label: "premise.conclusion.chemerysov.dev" }],
+		links: [{ href: "https://premise.conclusion.chemerysov.dev", label: "premise.conclusion.chemerysov.dev", code: "https://github.com/chemerysov/premise.conclusion.chemerysov.dev" }],
 	},
 	{
 		years: "2026",

@@ -298,6 +298,11 @@ button {
 	font-size: 13.5px;
 	padding: 8px 15px;
 }
+@media (min-width: 960px) and (max-width: 1023.99px) {
+	.r-link.is-long .pill {
+		padding-inline: 11px;
+	}
+}
 
 @media (hover: hover) and (pointer: fine) {
 	.pill svg {
@@ -1630,6 +1635,18 @@ html.is-fit {
 		gap: 6px;
 		padding: 8px min(11px, 2.4vw);
 		font-size: min(12.5px, 3.35vw);
+	}
+	.r-link.is-long {
+		gap: 4px;
+	}
+	.r-link.is-long .pill {
+		gap: 4px;
+		padding-inline: min(11px, 1.6vw);
+		font-size: min(12.5px, 4.05vw - 3.45px);
+	}
+	.r-link.is-long svg {
+		width: 0.72em;
+		height: 0.72em;
 	}
 
 	/* The opening: the print of the chart, the sentence broken round the

@@ -38,7 +38,7 @@ import { small, WIDE, TALL } from "../data/shapes";
 					{line.links && (
 						<p class="r-links">
 							{line.links.map((link) => (
-								<span class="r-link">
+								<span class:list={["r-link", { "is-long": link.code && link.label.length > 30 }]}>
 									<a class="pill liquid" href={link.href} target="_blank" rel="noopener">
 										{link.label}
 										<svg viewBox="0 0 10 10" aria-hidden="true">
