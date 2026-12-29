@@ -50,14 +50,17 @@ const retention = (x: number, z: number) => {
 	const kept = held + (0.86 - held) * Math.exp(-(7.5 - 3.5 * u) * Math.max(t, 0));
 	return kept * smoothstep(-0.2, 0.02, t) * (1 - smoothstep(seen - 0.16, seen, t)) * ends(0.86, z);
 };
-const speech = (x: number, z: number) => {
+const word = (t: number, m: number, half: number) => Math.exp(-(((t - m) / half) ** 4));
+const page = (x: number, z: number) => {
 	const t = (x + 0.72) / 1.44;
-	const loud =
-		0.75 * g(t, 0.07, 0.034) + g(t, 0.2, 0.04) + 0.6 * g(t, 0.31, 0.03) + 0.9 * g(t, 0.44, 0.042) + 0.7 * g(t, 0.66, 0.034) + 0.95 * g(t, 0.79, 0.046) + 0.5 * g(t, 0.94, 0.04);
-	const voice =
-		0.84 * g(z, -0.36 + 0.1 * Math.sin(9 * t + 0.5), 0.14) + 0.5 * g(z, 0.08 + 0.15 * Math.sin(7 * t + 2), 0.12) + 0.26 * g(z, 0.52 + 0.07 * Math.sin(6 * t), 0.1);
-	const hiss = (0.3 * g(t, 0.55, 0.028) + 0.22 * g(t, 0.37, 0.018)) * g(z, 0.5, 0.2);
-	return (loud * voice + hiss) * ends(0.84, z);
+	const row = (at: number) => Math.exp(-(((z - at) / 0.13) ** 4));
+	return (
+		row(-0.66) * (0.15 * word(t, 0.12, 0.1) + 0.19 * word(t, 0.4, 0.13) + 0.17 * word(t, 0.64, 0.07) + 0.2 * word(t, 0.87, 0.11)) +
+		row(-0.33) * (0.21 * word(t, 0.1, 0.08) + 0.24 * word(t, 0.29, 0.07) + 0.31 * word(t, 0.53, 0.13) + 0.33 * word(t, 0.83, 0.13)) +
+		row(0) * (0.4 * word(t, 0.1, 0.1) + 0.47 * word(t, 0.29, 0.06) + 0.62 * word(t, 0.57, 0.19) + 0.36 * word(t, 0.86, 0.07)) +
+		row(0.33) * (0.24 * word(t, 0.16, 0.14) + 0.27 * word(t, 0.41, 0.07) + 0.28 * word(t, 0.64, 0.12) + 0.2 * word(t, 0.89, 0.09)) +
+		row(0.66) * (0.15 * word(t, 0.08, 0.07) + 0.18 * word(t, 0.31, 0.12) + 0.15 * word(t, 0.56, 0.09))
+	);
 };
 const venture = (x: number, z: number) => {
 	const hill = (atX: number, atZ: number, wide: number, deep: number) => g(x, atX, wide) * g(z, atZ, deep);
@@ -76,12 +79,12 @@ const claim = (x: number, z: number) => {
 	const win = (0.02 + 0.5 * near * near) * g(t, 0.92, 0.035);
 	return (lose + settle + win) * ends(0.86, z);
 };
-const returns = (x: number, z: number) => {
+const volatility = (x: number, z: number) => {
 	const t = (x + 0.72) / 1.44;
-	const deep = smoothstep(0.85, -0.85, z);
-	const k = clamp(t, 0, 1) * 7;
-	const s = Math.floor(k) + smoothstep(0.6, 1, k - Math.floor(k));
-	return (0.06 + 0.62 * Math.exp((-(5.2 - 4.3 * deep) * s) / 7)) * smoothstep(-0.2, 0.02, t) * ends(0.84, z);
+	const soon = smoothstep(-0.85, 0.7, z);
+	const m = t - 0.6;
+	const smile = (0.12 + 1.5 * soon ** 1.6) * (m < 0 ? 1.5 : 1.9) * m * m;
+	return (0.07 + 0.05 * (1 - soon) + smile) * smoothstep(-0.24, 0.04, t) * (1 - smoothstep(1, 1.24, t)) * ends(0.8, z);
 };
 const value = (x: number, z: number) => {
 	const p = smoothstep(0.6, -0.6, z);
@@ -101,7 +104,7 @@ const argument = (x: number, z: number) => {
 	return (left + right) * (0.72 + 0.38 * g(z, -0.36, 0.22)) * smoothstep(-0.98, -0.42, z) * (1 - smoothstep(0.62, 1, z));
 };
 
-const shapes = [leverage, jcurve, pair, visits, retention, speech, venture, claim, returns, value, argument];
+const shapes = [leverage, jcurve, pair, visits, retention, page, venture, claim, volatility, value, argument];
 
 // A shape as a small chart: three of its curves, the back one first, each a
 // closed outline whose foot lies under the picture, so that a curve filled

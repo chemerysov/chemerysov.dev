@@ -3,8 +3,8 @@
 // coral to amber, with 64 curves drawn along it one behind another. Each
 // sentence of the page has its own shape (data/cv.ts says which): a
 // company's value by what it borrows, a fund's J-curve, the risk of two
-// holdings kept together, time on a page, cohorts' retention, the sound of a
-// spoken sentence, a start-up's chance of success, diminishing returns, what a
+// holdings kept together, time on a page, cohorts' retention, a page being
+// read aloud, a start-up's chance of success, the volatility of options, what a
 // share may be worth and premises joining into a conclusion; the legal notice
 // has what a legal claim may pay. No axes and no labels.
 //
@@ -194,18 +194,21 @@ float retention(float x, float z) {
 	float kept = held + (0.86 - held) * exp(-(7.5 - 3.5 * u) * max(t, 0.0));
 	return kept * smoothstep(-0.2, 0.02, t) * (1.0 - smoothstep(seen - 0.16, seen, t)) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 }
-// A spoken sentence: how loud it is, moment by moment across and pitch by
-// pitch in depth, the low notes at the back. Each syllable is a burst over
-// the voice's three bands of resonance, which glide as the mouth moves, with
-// two hisses high up between the syllables and a breath in the middle.
-float speech(float x, float z) {
+// A page being read aloud: its lines in depth, the first at the back, and
+// their words across, each a low block as long as the word. The word being
+// heard stands highest, the ones just read sink behind it, and the ones to
+// come wait near the floor.
+float word(float t, float m, float half_) {
+	float d = (t - m) / half_;
+	return exp(-d * d * d * d);
+}
+float page(float x, float z) {
 	float t = (x + 0.72) / 1.44;
-	float loud = 0.75 * g(t, 0.07, 0.034) + g(t, 0.2, 0.04) + 0.6 * g(t, 0.31, 0.03) + 0.9 * g(t, 0.44, 0.042)
-		+ 0.7 * g(t, 0.66, 0.034) + 0.95 * g(t, 0.79, 0.046) + 0.5 * g(t, 0.94, 0.04);
-	float voice = 0.84 * g(z, -0.36 + 0.1 * sin(9.0 * t + 0.5), 0.14) + 0.5 * g(z, 0.08 + 0.15 * sin(7.0 * t + 2.0), 0.12)
-		+ 0.26 * g(z, 0.52 + 0.07 * sin(6.0 * t), 0.1);
-	float hiss = (0.3 * g(t, 0.55, 0.028) + 0.22 * g(t, 0.37, 0.018)) * g(z, 0.5, 0.2);
-	return (loud * voice + hiss) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
+	return word(z, -0.66, 0.13) * (0.15 * word(t, 0.12, 0.1) + 0.19 * word(t, 0.4, 0.13) + 0.17 * word(t, 0.64, 0.07) + 0.2 * word(t, 0.87, 0.11))
+		+ word(z, -0.33, 0.13) * (0.21 * word(t, 0.1, 0.08) + 0.24 * word(t, 0.29, 0.07) + 0.31 * word(t, 0.53, 0.13) + 0.33 * word(t, 0.83, 0.13))
+		+ word(z, 0.0, 0.13) * (0.4 * word(t, 0.1, 0.1) + 0.47 * word(t, 0.29, 0.06) + 0.62 * word(t, 0.57, 0.19) + 0.36 * word(t, 0.86, 0.07))
+		+ word(z, 0.33, 0.13) * (0.24 * word(t, 0.16, 0.14) + 0.27 * word(t, 0.41, 0.07) + 0.28 * word(t, 0.64, 0.12) + 0.2 * word(t, 0.89, 0.09))
+		+ word(z, 0.66, 0.13) * (0.15 * word(t, 0.08, 0.07) + 0.18 * word(t, 0.31, 0.12) + 0.15 * word(t, 0.56, 0.09));
 }
 // A start-up's chance of success, by the problem it takes on, across, and
 // what it builds for it, in depth. Most pairs fail and lie near the floor.
@@ -237,17 +240,17 @@ float claim(float x, float z) {
 	float win = (0.02 + 0.5 * near * near) * g(t, 0.92, 0.035);
 	return (lose + settle + win) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 }
-// Diminishing returns to scale, by depth of market: projects ranked by what
-// they return, each further pound of capital finding a weaker one. In a
-// shallow market, in front, the good ones are gone within a few steps; a
-// deep one, at the back, holds up far longer.
-float returns(float x, float z) {
+// The volatility that the prices of options imply, by the price at which
+// they may be exercised, across, and the time they have left, in depth. With
+// years to go, at the back, it is nearly the same at every price; as expiry
+// nears it bends into a smile, higher toward low prices, since a sudden fall
+// is what buyers insure against.
+float volatility(float x, float z) {
 	float t = (x + 0.72) / 1.44;
-	float deep = smoothstep(0.85, -0.85, z);
-	float k = clamp(t, 0.0, 1.0) * 7.0;
-	float s = floor(k) + smoothstep(0.6, 1.0, fract(k));
-	float r = 0.06 + 0.62 * exp(-(5.2 - 4.3 * deep) * s / 7.0);
-	return r * smoothstep(-0.2, 0.02, t) * (1.0 - smoothstep(0.84, 1.0, abs(z)));
+	float soon = smoothstep(-0.85, 0.7, z);
+	float m = t - 0.6;
+	float smile = (0.12 + 1.5 * pow(soon, 1.6)) * (m < 0.0 ? 1.5 : 1.9) * m * m;
+	return (0.07 + 0.05 * (1.0 - soon) + smile) * smoothstep(-0.24, 0.04, t) * (1.0 - smoothstep(1.0, 1.24, t)) * (1.0 - smoothstep(0.8, 1.0, abs(z)));
 }
 // What a share may be worth, by how likely a takeover bid is: the business
 // on its own, a lognormal with a long tail of high values and a shoulder low
@@ -288,10 +291,10 @@ float height(float x, float z) {
 	if (w[2] != 0.0) h += w[2] * pair(x, z);
 	if (w[3] != 0.0) h += w[3] * visits(x, z);
 	if (w[4] != 0.0) h += w[4] * retention(x, z);
-	if (w[5] != 0.0) h += w[5] * speech(x, z);
+	if (w[5] != 0.0) h += w[5] * page(x, z);
 	if (w[6] != 0.0) h += w[6] * venture(x, z);
 	if (w[7] != 0.0) h += w[7] * claim(x, z);
-	if (w[8] != 0.0) h += w[8] * returns(x, z);
+	if (w[8] != 0.0) h += w[8] * volatility(x, z);
 	if (w[9] != 0.0) h += w[9] * value(x, z);
 	if (w[10] != 0.0) h += w[10] * argument(x, z);
 	h = max(h, 0.0);
