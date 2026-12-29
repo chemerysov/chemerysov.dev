@@ -57,7 +57,7 @@ export const lines: Line[] = [
 		kind: ["education", "in finance"],
 		about: "economics and finance, with mathematics and computer science",
 		shape: 8,
-		figure: ["US Treasury yields since 1976", "by time to maturity"],
+		figure: ["Number of US patents since 1926", "by field"],
 		fin: "I graduated cum laude from the Wharton School of the University of Pennsylvania, in economics with a concentration in finance. I took classes in corporate finance, valuation, investment management, fixed income and buyouts, and an honors class in monetary economics.",
 		tech: "Alongside finance I took probability, statistical inference, stochastic processes, linear algebra and differential equations. In computer science I took programming languages and techniques and the mathematical foundations of the subject.",
 	},

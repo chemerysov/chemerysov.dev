@@ -4,9 +4,9 @@
 // sentence of the page has its own shape (data/cv.ts says which): a
 // company's value by what it borrows, a fund's J-curve, the risk of two
 // holdings kept together, time on a page, cohorts' retention, a page being
-// read aloud, a start-up's chance of success, half a century of interest rates, what a
-// share may be worth and premises joining into a conclusion; the legal notice
-// has what a legal claim may pay. No axes and no labels.
+// read aloud, a start-up's chance of success, a century of patents, what a share may be
+// worth and premises joining into a conclusion; the legal notice has what a
+// legal claim may pay. No axes and no labels.
 //
 // It answers the person reading. It turns slowly, all the way round, and
 // breathes. Held with a mouse's button on either chart and dragged, it turns
@@ -46,7 +46,7 @@
 // paper's corner.
 
 import { carry, kept } from "./carry";
-import { yields } from "../data/yields";
+import { patents } from "../data/patents";
 import { TEXT } from "./cursor";
 import { spring } from "./spring";
 
@@ -112,8 +112,9 @@ uniform vec2 uToward;
 // How much of each shape each curve has taken: a column for
 // each curve, a row for each shape.
 uniform highp sampler2D uShapes;
-// What the US Treasury paid to borrow, year by year (data/yields.ts).
-uniform vec3 uYields[${yields.length}];
+// The number of patents granted, a column for each year and a row for each
+// field (data/patents.ts).
+uniform highp sampler2D uPatents;
 uniform float uT;
 // The pointer on the field, how high it lifts and how far around it.
 uniform vec3 uTouch;
@@ -243,22 +244,30 @@ float claim(float x, float z) {
 	float win = (0.02 + 0.5 * near * near) * g(t, 0.92, 0.035);
 	return (lose + settle + win) * (1.0 - smoothstep(0.86, 1.0, abs(z)));
 }
-// What the US Treasury paid to borrow, from 1976 to 2026, across, by how long
-// it borrowed for, in depth: three months in front, two years in the middle
-// and ten years at the back. Rates climb to their peak of 1981 and come down
-// in waves; the short ones lie on the floor through the 2010s while the long
-// ones stay above them, and rise past them in 2023. A smooth curve runs
-// through the years, and another through the three lengths.
-float curve(float x, float z) {
-	float t = (x + 0.74) / 1.48;
-	float at = clamp(t, 0.0, 1.0) * ${yields.length - 1}.0;
-	int i = int(min(floor(at), ${yields.length - 2}.0));
-	float f = at - float(i);
-	vec3 a = uYields[max(i - 1, 0)], b = uYields[i], c = uYields[i + 1], d = uYields[min(i + 2, ${yields.length - 1})];
-	vec3 y = b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)));
-	float m = clamp(0.5 - z / 1.6, 0.0, 1.0);
-	float paid = dot(y, vec3((1.0 - m) * (1.0 - 2.0 * m), 4.0 * m * (1.0 - m), m * (2.0 * m - 1.0)));
-	return paid / 18.5 * smoothstep(-0.17, 0.0, t) * (1.0 - smoothstep(1.0, 1.17, t)) * (1.0 - smoothstep(0.6, 1.0, abs(z)));
+// How many patents the United States granted, from 1926 to 2021, across, by
+// field, in depth, farming at the back and instruments in front. Machines
+// lead for most of a century, over a plain that climbs slowly; then
+// computing leaves the floor and passes everything, with communications, chips
+// and medicine rising around it. A smooth curve runs through the years, and
+// another through the fields.
+float through(vec4 p, float f) {
+	return p.y + 0.5 * f * (p.z - p.x + f * (2.0 * p.x - 5.0 * p.y + 4.0 * p.z - p.w + f * (3.0 * (p.y - p.z) + p.w - p.x)));
+}
+float granted(int field, int year) {
+	return texelFetch(uPatents, clamp(ivec2(year, field), ivec2(0), ivec2(${patents[0].length - 1}, ${patents.length - 1})), 0).r;
+}
+float field(int k, int i, float f) {
+	return through(vec4(granted(k, i - 1), granted(k, i), granted(k, i + 1), granted(k, i + 2)), f);
+}
+float inventions(float x, float z) {
+	float t = (x + 0.84) / 1.28;
+	float across = clamp(t, 0.0, 1.0) * ${patents[0].length - 1}.0;
+	float deep = clamp((z + 0.72) / 1.44, 0.0, 1.0) * ${patents.length - 1}.0;
+	int i = int(min(floor(across), ${patents[0].length - 2}.0));
+	int k = int(min(floor(deep), ${patents.length - 2}.0));
+	float f = across - float(i);
+	float number = through(vec4(field(k - 1, i, f), field(k, i, f), field(k + 1, i, f), field(k + 2, i, f)), deep - float(k));
+	return number / 80.0 * smoothstep(-0.12, 0.0, t) * (1.0 - smoothstep(1.0, 1.32, t)) * (1.0 - smoothstep(0.72, 1.0, abs(z)));
 }
 // What a share may be worth, by how likely a takeover bid is: the business
 // on its own, a lognormal with a long tail of high values and a shoulder low
@@ -302,7 +311,7 @@ float height(float x, float z) {
 	if (w[5] != 0.0) h += w[5] * page(x, z);
 	if (w[6] != 0.0) h += w[6] * venture(x, z);
 	if (w[7] != 0.0) h += w[7] * claim(x, z);
-	if (w[8] != 0.0) h += w[8] * curve(x, z);
+	if (w[8] != 0.0) h += w[8] * inventions(x, z);
 	if (w[9] != 0.0) h += w[9] * value(x, z);
 	if (w[10] != 0.0) h += w[10] * argument(x, z);
 	h = max(h, 0.0);
@@ -899,7 +908,7 @@ const heat = (field: HTMLElement) => {
 		blur = program(gl, fullVertex, blurFragment);
 		for (const name of ["uProj", "uView", "uRow", "uFlip", "uToward", "uShapes", "uT", "uTouch", "uNear", "uAspect", "uWave", "uEnd", "uSize", "uFlare", "uPx", "uWin", "uFade"]) where[name] = gl.getUniformLocation(slices, name);
 		gl.useProgram(slices);
-		gl.uniform3fv(gl.getUniformLocation(slices, "uYields"), yields.flat());
+		gl.uniform1i(gl.getUniformLocation(slices, "uPatents"), 2);
 		for (const name of ["uTex", "uStep", "uGlow"]) where[name] = gl.getUniformLocation(blur, name);
 		// One band of the surface: a strip of points along it, each on the curve
 		// behind it and the curve in front.
@@ -914,12 +923,19 @@ const heat = (field: HTMLElement) => {
 		gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 		empty = gl.createVertexArray();
 		gl.bindVertexArray(null);
-		// The curves' weights, read point by point, so never smoothed.
-		shapes = gl.createTexture();
-		gl.activeTexture(gl.TEXTURE1);
-		gl.bindTexture(gl.TEXTURE_2D, shapes);
-		for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
-		for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+		// The curves' weights and the patents, read point by point, so never
+		// smoothed.
+		const table = (unit: number) => {
+			const texture = gl.createTexture();
+			gl.activeTexture(unit);
+			gl.bindTexture(gl.TEXTURE_2D, texture);
+			for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
+			for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+			return texture;
+		};
+		shapes = table(gl.TEXTURE1);
+		table(gl.TEXTURE2);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, patents[0].length, patents.length, 0, gl.RED, gl.FLOAT, new Float32Array(patents.flat()));
 		gl.disable(gl.DEPTH_TEST);
 		gl.clearColor(0, 0, 0, 0);
 		small = spare = null;
